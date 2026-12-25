@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "iisSettings": {
+    "windowsAuthentication": false,
+    "anonymousAuthentication": true
+  },
+  "profiles": {
+    "SwiftGrab - Live UI Debug": {
+      "commandName": "Project",
+      "executablePath": null,
+      "nativeDebugging": false,
+      "nativeDllSearchPath": "$(ProjectDir)\\bin\\Debug\\net10.0-windows10.0.19041.0",
+      "httpPort": 0,
+      "httpsPort": 0,
+      "hotReloadEnabled": true,
+      "hotReloadProfile": "wpf",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development",
+        "DOTNET_DebugWriteToStdErr": "true",
+        "DOTNET_GCALLOWVERYLARGEOBJECTS": "1",
+        "DOTNET_EnableDiagnostics": "1",
+        "COMPlus_DebugWriteToStdErr": "1"
+      },
+      "dotnetRunMessages": true,
+      "runFlags": "",
+      "useSSL": false
+    },
+    "SwiftGrab - Live UI Debug (Native)": {
+      "commandName": "Executable",
+      "executablePath": "$(ProjectDir)\\bin\\Debug\\net10.0-windows10.0.19041.0\\SwiftGrab.exe",
+      "workingDirectory": "$(ProjectDir)\\bin\\Debug\\net10.0-windows10.0.19041.0\\",
+      "nativeDebugging": true,
+      "nativeDllSearchPath": "$(ProjectDir)\\bin\\Debug\\net10.0-windows10.0.19041.0\\runtimes\\win-x64\\native",
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Development",
+        "DOTNET_GCALLOWVERYLARGEOBJECTS": "1",
+        "DOTNET_EnableDiagnostics": "1"
+      },
+      "useSSL": false
+    },
+    "SwiftGrab - Release Optimized": {
+      "commandName": "Project",
+      "nativeDebugging": false,
+      "environmentVariables": {
+        "DOTNET_ENVIRONMENT": "Production",
+        "DOTNET_GCALLOWVERYLARGEOBJECTS": "1"
+      },
+      "dotnetRunMessages": false,
+      "runFlags": "--configuration Release"
+    }
+  }
+}

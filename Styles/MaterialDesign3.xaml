@@ -1,0 +1,234 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- ====================================================================
+         Material Design 3 Base Colors & Themes
+         ===================================================================== -->
+
+    <!-- Light Theme Colors -->
+    <Color x:Key="MD3.Light.Primary">#0066CC</Color>
+    <Color x:Key="MD3.Light.OnPrimary">#FFFFFF</Color>
+    <Color x:Key="MD3.Light.PrimaryContainer">#E8F1FF</Color>
+    <Color x:Key="MD3.Light.OnPrimaryContainer">#001E5C</Color>
+
+    <Color x:Key="MD3.Light.Secondary">#555555</Color>
+    <Color x:Key="MD3.Light.OnSecondary">#FFFFFF</Color>
+    <Color x:Key="MD3.Light.SecondaryContainer">#E8E8E8</Color>
+    <Color x:Key="MD3.Light.OnSecondaryContainer">#2D2D2D</Color>
+
+    <Color x:Key="MD3.Light.Tertiary">#9C5C00</Color>
+    <Color x:Key="MD3.Light.OnTertiary">#FFFFFF</Color>
+    <Color x:Key="MD3.Light.TertiaryContainer">#FFE4C3</Color>
+    <Color x:Key="MD3.Light.OnTertiaryContainer">#3D2300</Color>
+
+    <Color x:Key="MD3.Light.Error">#FF5252</Color>
+    <Color x:Key="MD3.Light.OnError">#FFFFFF</Color>
+    <Color x:Key="MD3.Light.ErrorContainer">#FFEBEE</Color>
+    <Color x:Key="MD3.Light.OnErrorContainer">#7E0B0B</Color>
+
+    <Color x:Key="MD3.Light.Background">#FAFAFA</Color>
+    <Color x:Key="MD3.Light.OnBackground">#1C1C1C</Color>
+    <Color x:Key="MD3.Light.Surface">#FFFFFF</Color>
+    <Color x:Key="MD3.Light.OnSurface">#1C1C1C</Color>
+    <Color x:Key="MD3.Light.SurfaceVariant">#E8E8E8</Color>
+    <Color x:Key="MD3.Light.OnSurfaceVariant">#555555</Color>
+
+    <Color x:Key="MD3.Light.Outline">#808080</Color>
+    <Color x:Key="MD3.Light.OutlineVariant">#CCCCCC</Color>
+
+    <!-- Dark Theme Colors -->
+    <Color x:Key="MD3.Dark.Primary">#8BC34A</Color>
+    <Color x:Key="MD3.Dark.OnPrimary">#003300</Color>
+    <Color x:Key="MD3.Dark.PrimaryContainer">#004D00</Color>
+    <Color x:Key="MD3.Dark.OnPrimaryContainer">#B3FF5C</Color>
+
+    <Color x:Key="MD3.Dark.Secondary">#CCCCCC</Color>
+    <Color x:Key="MD3.Dark.OnSecondary">#333333</Color>
+    <Color x:Key="MD3.Dark.SecondaryContainer">#555555</Color>
+    <Color x:Key="MD3.Dark.OnSecondaryContainer">#F0F0F0</Color>
+
+    <Color x:Key="MD3.Dark.Tertiary">#FFB84D</Color>
+    <Color x:Key="MD3.Dark.OnTertiary">#4D2600</Color>
+    <Color x:Key="MD3.Dark.TertiaryContainer">#7F4000</Color>
+    <Color x:Key="MD3.Dark.OnTertiaryContainer">#FFE0B2</Color>
+
+    <Color x:Key="MD3.Dark.Error">#FF6B6B</Color>
+    <Color x:Key="MD3.Dark.OnError">#5C0B0B</Color>
+    <Color x:Key="MD3.Dark.ErrorContainer">#C73838</Color>
+    <Color x:Key="MD3.Dark.OnErrorContainer">#FFE8E8</Color>
+
+    <Color x:Key="MD3.Dark.Background">#121212</Color>
+    <Color x:Key="MD3.Dark.OnBackground">#EBEBEB</Color>
+    <Color x:Key="MD3.Dark.Surface">#1E1E1E</Color>
+    <Color x:Key="MD3.Dark.OnSurface">#EBEBEB</Color>
+    <Color x:Key="MD3.Dark.SurfaceVariant">#333333</Color>
+    <Color x:Key="MD3.Dark.OnSurfaceVariant">#CCCCCC</Color>
+
+    <Color x:Key="MD3.Dark.Outline">#999999</Color>
+    <Color x:Key="MD3.Dark.OutlineVariant">#555555</Color>
+
+    <!-- ====================================================================
+         Light Theme Brushes
+         ===================================================================== -->
+
+    <SolidColorBrush x:Key="MD3.Light.Primary.Brush" Color="{StaticResource MD3.Light.Primary}" />
+    <SolidColorBrush x:Key="MD3.Light.OnPrimary.Brush" Color="{StaticResource MD3.Light.OnPrimary}" />
+    <SolidColorBrush x:Key="MD3.Light.PrimaryContainer.Brush" Color="{StaticResource MD3.Light.PrimaryContainer}" />
+    <SolidColorBrush x:Key="MD3.Light.OnPrimaryContainer.Brush" Color="{StaticResource MD3.Light.OnPrimaryContainer}" />
+
+    <SolidColorBrush x:Key="MD3.Light.Secondary.Brush" Color="{StaticResource MD3.Light.Secondary}" />
+    <SolidColorBrush x:Key="MD3.Light.OnSecondary.Brush" Color="{StaticResource MD3.Light.OnSecondary}" />
+    <SolidColorBrush x:Key="MD3.Light.SecondaryContainer.Brush" Color="{StaticResource MD3.Light.SecondaryContainer}" />
+    <SolidColorBrush x:Key="MD3.Light.OnSecondaryContainer.Brush" Color="{StaticResource MD3.Light.OnSecondaryContainer}" />
+
+    <SolidColorBrush x:Key="MD3.Light.Tertiary.Brush" Color="{StaticResource MD3.Light.Tertiary}" />
+    <SolidColorBrush x:Key="MD3.Light.OnTertiary.Brush" Color="{StaticResource MD3.Light.OnTertiary}" />
+    <SolidColorBrush x:Key="MD3.Light.TertiaryContainer.Brush" Color="{StaticResource MD3.Light.TertiaryContainer}" />
+    <SolidColorBrush x:Key="MD3.Light.OnTertiaryContainer.Brush" Color="{StaticResource MD3.Light.OnTertiaryContainer}" />
+
+    <SolidColorBrush x:Key="MD3.Light.Error.Brush" Color="{StaticResource MD3.Light.Error}" />
+    <SolidColorBrush x:Key="MD3.Light.OnError.Brush" Color="{StaticResource MD3.Light.OnError}" />
+    <SolidColorBrush x:Key="MD3.Light.ErrorContainer.Brush" Color="{StaticResource MD3.Light.ErrorContainer}" />
+    <SolidColorBrush x:Key="MD3.Light.OnErrorContainer.Brush" Color="{StaticResource MD3.Light.OnErrorContainer}" />
+
+    <SolidColorBrush x:Key="MD3.Light.Background.Brush" Color="{StaticResource MD3.Light.Background}" />
+    <SolidColorBrush x:Key="MD3.Light.OnBackground.Brush" Color="{StaticResource MD3.Light.OnBackground}" />
+    <SolidColorBrush x:Key="MD3.Light.Surface.Brush" Color="{StaticResource MD3.Light.Surface}" />
+    <SolidColorBrush x:Key="MD3.Light.OnSurface.Brush" Color="{StaticResource MD3.Light.OnSurface}" />
+    <SolidColorBrush x:Key="MD3.Light.SurfaceVariant.Brush" Color="{StaticResource MD3.Light.SurfaceVariant}" />
+    <SolidColorBrush x:Key="MD3.Light.OnSurfaceVariant.Brush" Color="{StaticResource MD3.Light.OnSurfaceVariant}" />
+
+    <SolidColorBrush x:Key="MD3.Light.Outline.Brush" Color="{StaticResource MD3.Light.Outline}" />
+    <SolidColorBrush x:Key="MD3.Light.OutlineVariant.Brush" Color="{StaticResource MD3.Light.OutlineVariant}" />
+
+    <!-- ====================================================================
+         Dark Theme Brushes
+         ===================================================================== -->
+
+    <SolidColorBrush x:Key="MD3.Dark.Primary.Brush" Color="{StaticResource MD3.Dark.Primary}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnPrimary.Brush" Color="{StaticResource MD3.Dark.OnPrimary}" />
+    <SolidColorBrush x:Key="MD3.Dark.PrimaryContainer.Brush" Color="{StaticResource MD3.Dark.PrimaryContainer}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnPrimaryContainer.Brush" Color="{StaticResource MD3.Dark.OnPrimaryContainer}" />
+
+    <SolidColorBrush x:Key="MD3.Dark.Secondary.Brush" Color="{StaticResource MD3.Dark.Secondary}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnSecondary.Brush" Color="{StaticResource MD3.Dark.OnSecondary}" />
+    <SolidColorBrush x:Key="MD3.Dark.SecondaryContainer.Brush" Color="{StaticResource MD3.Dark.SecondaryContainer}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnSecondaryContainer.Brush" Color="{StaticResource MD3.Dark.OnSecondaryContainer}" />
+
+    <SolidColorBrush x:Key="MD3.Dark.Tertiary.Brush" Color="{StaticResource MD3.Dark.Tertiary}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnTertiary.Brush" Color="{StaticResource MD3.Dark.OnTertiary}" />
+    <SolidColorBrush x:Key="MD3.Dark.TertiaryContainer.Brush" Color="{StaticResource MD3.Dark.TertiaryContainer}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnTertiaryContainer.Brush" Color="{StaticResource MD3.Dark.OnTertiaryContainer}" />
+
+    <SolidColorBrush x:Key="MD3.Dark.Error.Brush" Color="{StaticResource MD3.Dark.Error}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnError.Brush" Color="{StaticResource MD3.Dark.OnError}" />
+    <SolidColorBrush x:Key="MD3.Dark.ErrorContainer.Brush" Color="{StaticResource MD3.Dark.ErrorContainer}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnErrorContainer.Brush" Color="{StaticResource MD3.Dark.OnErrorContainer}" />
+
+    <SolidColorBrush x:Key="MD3.Dark.Background.Brush" Color="{StaticResource MD3.Dark.Background}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnBackground.Brush" Color="{StaticResource MD3.Dark.OnBackground}" />
+    <SolidColorBrush x:Key="MD3.Dark.Surface.Brush" Color="{StaticResource MD3.Dark.Surface}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnSurface.Brush" Color="{StaticResource MD3.Dark.OnSurface}" />
+    <SolidColorBrush x:Key="MD3.Dark.SurfaceVariant.Brush" Color="{StaticResource MD3.Dark.SurfaceVariant}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnSurfaceVariant.Brush" Color="{StaticResource MD3.Dark.OnSurfaceVariant}" />
+
+    <SolidColorBrush x:Key="MD3.Dark.Outline.Brush" Color="{StaticResource MD3.Dark.Outline}" />
+    <SolidColorBrush x:Key="MD3.Dark.OutlineVariant.Brush" Color="{StaticResource MD3.Dark.OutlineVariant}" />
+
+    <!-- ====================================================================
+         Material Design 3 Accent Palettes (for dynamic theme switching)
+         ===================================================================== -->
+
+    <!-- Teal Accent -->
+    <Color x:Key="MD3.Accent.Teal.Base">#00D4AA</Color>
+    <Color x:Key="MD3.Accent.Teal.Light">#80FFE8</Color>
+    <Color x:Key="MD3.Accent.Teal.Dark">#006B56</Color>
+    <SolidColorBrush x:Key="MD3.Accent.Teal.Brush" Color="{StaticResource MD3.Accent.Teal.Base}" />
+
+    <!-- Blue Accent -->
+    <Color x:Key="MD3.Accent.Blue.Base">#007ACC</Color>
+    <Color x:Key="MD3.Accent.Blue.Light">#B3E5FC</Color>
+    <Color x:Key="MD3.Accent.Blue.Dark">#00447B</Color>
+    <SolidColorBrush x:Key="MD3.Accent.Blue.Brush" Color="{StaticResource MD3.Accent.Blue.Base}" />
+
+    <!-- Purple Accent -->
+    <Color x:Key="MD3.Accent.Purple.Base">#8B5CF6</Color>
+    <Color x:Key="MD3.Accent.Purple.Light">#EDD5FF</Color>
+    <Color x:Key="MD3.Accent.Purple.Dark">#6A3FA0</Color>
+    <SolidColorBrush x:Key="MD3.Accent.Purple.Brush" Color="{StaticResource MD3.Accent.Purple.Base}" />
+
+    <!-- Orange Accent -->
+    <Color x:Key="MD3.Accent.Orange.Base">#FF9F43</Color>
+    <Color x:Key="MD3.Accent.Orange.Light">#FFE0B2</Color>
+    <Color x:Key="MD3.Accent.Orange.Dark">#D97706</Color>
+    <SolidColorBrush x:Key="MD3.Accent.Orange.Brush" Color="{StaticResource MD3.Accent.Orange.Base}" />
+
+    <!-- Red Accent -->
+    <Color x:Key="MD3.Accent.Red.Base">#FF6B6B</Color>
+    <Color x:Key="MD3.Accent.Red.Light">#FFCDD2</Color>
+    <Color x:Key="MD3.Accent.Red.Dark">#D32F2F</Color>
+    <SolidColorBrush x:Key="MD3.Accent.Red.Brush" Color="{StaticResource MD3.Accent.Red.Base}" />
+
+    <!-- Green Accent -->
+    <Color x:Key="MD3.Accent.Green.Base">#22C55E</Color>
+    <Color x:Key="MD3.Accent.Green.Light">#C8E6C9</Color>
+    <Color x:Key="MD3.Accent.Green.Dark">#1B7A3D</Color>
+    <SolidColorBrush x:Key="MD3.Accent.Green.Brush" Color="{StaticResource MD3.Accent.Green.Base}" />
+
+    <!-- Pink Accent -->
+    <Color x:Key="MD3.Accent.Pink.Base">#EC4899</Color>
+    <Color x:Key="MD3.Accent.Pink.Light">#F8BBD0</Color>
+    <Color x:Key="MD3.Accent.Pink.Dark">#AD1457</Color>
+    <SolidColorBrush x:Key="MD3.Accent.Pink.Brush" Color="{StaticResource MD3.Accent.Pink.Base}" />
+
+    <!-- Amber Accent -->
+    <Color x:Key="MD3.Accent.Amber.Base">#F59E0B</Color>
+    <Color x:Key="MD3.Accent.Amber.Light">#FFF3CD</Color>
+    <Color x:Key="MD3.Accent.Amber.Dark">#B8860B</Color>
+    <SolidColorBrush x:Key="MD3.Accent.Amber.Brush" Color="{StaticResource MD3.Accent.Amber.Base}" />
+
+    <!-- ====================================================================
+         Material Design 3 Typography & Spacing
+         ===================================================================== -->
+
+    <!-- Font Families -->
+    <FontFamily x:Key="MD3.FontFamily.Display">Segoe UI, Helvetica, Arial</FontFamily>
+    <FontFamily x:Key="MD3.FontFamily.Heading">Segoe UI, Helvetica, Arial</FontFamily>
+    <FontFamily x:Key="MD3.FontFamily.Body">Segoe UI, Helvetica, Arial</FontFamily>
+    <FontFamily x:Key="MD3.FontFamily.Label">Segoe UI, Helvetica, Arial</FontFamily>
+
+    <!-- Font Sizes -->
+    <sys:Double x:Key="MD3.FontSize.Display">57</sys:Double>
+    <sys:Double x:Key="MD3.FontSize.Headline">32</sys:Double>
+    <sys:Double x:Key="MD3.FontSize.Title">28</sys:Double>
+    <sys:Double x:Key="MD3.FontSize.Body">16</sys:Double>
+    <sys:Double x:Key="MD3.FontSize.Label">14</sys:Double>
+    <sys:Double x:Key="MD3.FontSize.Small">12</sys:Double>
+
+    <!-- Spacing -->
+    <Thickness x:Key="MD3.Spacing.XSmall">4,2,4,2</Thickness>
+    <Thickness x:Key="MD3.Spacing.Small">8,4,8,4</Thickness>
+    <Thickness x:Key="MD3.Spacing.Medium">12,8,12,8</Thickness>
+    <Thickness x:Key="MD3.Spacing.Large">16,12,16,12</Thickness>
+    <Thickness x:Key="MD3.Spacing.XLarge">24,16,24,16</Thickness>
+
+    <!-- Corner Radius -->
+    <CornerRadius x:Key="MD3.CornerRadius.None">0</CornerRadius>
+    <CornerRadius x:Key="MD3.CornerRadius.Extra">32</CornerRadius>
+    <CornerRadius x:Key="MD3.CornerRadius.Large">16</CornerRadius>
+    <CornerRadius x:Key="MD3.CornerRadius.Medium">12</CornerRadius>
+    <CornerRadius x:Key="MD3.CornerRadius.Small">8</CornerRadius>
+
+    <!-- ====================================================================
+         Material Design 3 Elevation & Shadows
+         ===================================================================== -->
+
+    <!-- Drop Shadow Effects -->
+    <DropShadowEffect x:Key="MD3.Shadow.Elevation.1" BlurRadius="3" ShadowDepth="1" Opacity="0.12" />
+    <DropShadowEffect x:Key="MD3.Shadow.Elevation.2" BlurRadius="6" ShadowDepth="2" Opacity="0.16" />
+    <DropShadowEffect x:Key="MD3.Shadow.Elevation.3" BlurRadius="8" ShadowDepth="3" Opacity="0.19" />
+    <DropShadowEffect x:Key="MD3.Shadow.Elevation.4" BlurRadius="12" ShadowDepth="4" Opacity="0.25" />
+    <DropShadowEffect x:Key="MD3.Shadow.Elevation.5" BlurRadius="16" ShadowDepth="8" Opacity="0.30" />
+
+</ResourceDictionary>

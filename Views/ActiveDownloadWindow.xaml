@@ -1,0 +1,366 @@
+<mah:MetroWindow x:Class="SwiftGrab.Views.ActiveDownloadWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+        xmlns:controls="clr-namespace:SwiftGrab.Controls"
+        Title="{Binding WindowTitle}"
+        Height="620" Width="600"
+        MinHeight="500" MinWidth="520"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="True"
+        TitleCharacterCasing="Normal"
+        Style="{StaticResource UnifiedMetroWindowStyle}"
+        GlowBrush="{DynamicResource UnifiedTitleBarGlow}"
+        BorderThickness="1"
+        BorderBrush="{DynamicResource UnifiedTitleBarBorder}"
+        WindowTitleBrush="{DynamicResource UnifiedTitleBarBackground}"
+        NonActiveWindowTitleBrush="{DynamicResource UnifiedTitleBarBackground}"
+        NonActiveBorderBrush="{DynamicResource UnifiedTitleBarBorder}">
+    
+    <Window.Resources>
+        <!-- Completion glow animation -->
+        <Storyboard x:Key="CompletionGlow" RepeatBehavior="3x">
+            <ColorAnimation Storyboard.TargetName="MainProgressBar" 
+                           Storyboard.TargetProperty="AccentColor"
+                           To="#FF00FFD0" Duration="0:0:0.5" AutoReverse="True">
+                <ColorAnimation.EasingFunction>
+                    <SineEase EasingMode="EaseInOut"/>
+                </ColorAnimation.EasingFunction>
+            </ColorAnimation>
+        </Storyboard>
+
+        <Style x:Key="StatLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Gray3}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="MinWidth" Value="120"/>
+        </Style>
+
+        <Style x:Key="StatValue" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Text}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource MahApps.Styles.Button}">
+            <Setter Property="MinWidth" Value="90"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <!-- Segment Progress Colors -->
+        <SolidColorBrush x:Key="SegmentPendingBrush" Color="#FF3D3D5C"/>
+        <SolidColorBrush x:Key="SegmentActiveBrush" Color="#FF00D4AA"/>
+        <SolidColorBrush x:Key="SegmentCompletedBrush" Color="#FF00AA88"/>
+    </Window.Resources>
+    
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        
+        <!-- Tab Control -->
+        <TabControl x:Name="MainTabControl" Grid.Row="0" Margin="8,8,8,0"
+                    mah:HeaderedControlHelper.HeaderFontSize="12">
+            
+            <!-- Download Status Tab -->
+            <TabItem Header="Download status">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    
+                    <!-- URL -->
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <Border Background="{DynamicResource MahApps.Brushes.Gray9}" 
+                                CornerRadius="4" Padding="10,6">
+                            <TextBlock x:Name="UrlText" Text="{Binding Url}" 
+                                       FontSize="11" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource MahApps.Brushes.Gray3}"
+                                       ToolTip="{Binding Url}"/>
+                        </Border>
+                    </Grid>
+                    
+                    <!-- Status Row -->
+                    <Grid Grid.Row="1" Margin="0,4,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Status" Style="{StaticResource StatLabel}"/>
+                        <TextBlock x:Name="StatusTextBlock" Grid.Column="1" Text="{Binding StatusText}"
+                                   Style="{StaticResource StatValue}" 
+                                   Foreground="{DynamicResource MahApps.Brushes.Accent}"/>
+                    </Grid>
+                    
+                    <!-- File Size Row -->
+                    <Grid Grid.Row="2" Margin="0,4,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="File size" Style="{StaticResource StatLabel}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding FileSizeDisplay}" 
+                                   Style="{StaticResource StatValue}"/>
+                    </Grid>
+                    
+                    <!-- Downloaded Row -->
+                    <Grid Grid.Row="3" Margin="0,4,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Downloaded" Style="{StaticResource StatLabel}"/>
+                        <TextBlock Grid.Column="1" Style="{StaticResource StatValue}">
+                            <Run Text="{Binding DownloadedDisplay, Mode=OneWay}"/>
+                            <Run Text=" (" Foreground="{DynamicResource MahApps.Brushes.Gray3}"/>
+                            <Run Text="{Binding ProgressPercent, StringFormat={}{0:F2}%, Mode=OneWay}" 
+                                 Foreground="{DynamicResource MahApps.Brushes.Accent}"/>
+                            <Run Text=")" Foreground="{DynamicResource MahApps.Brushes.Gray3}"/>
+                        </TextBlock>
+                    </Grid>
+                    
+                    <!-- Transfer Rate Row -->
+                    <Grid Grid.Row="4" Margin="0,4,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Transfer rate" Style="{StaticResource StatLabel}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <TextBlock Text="{Binding TransferRateDisplay}" Style="{StaticResource StatValue}"/>
+                            <TextBlock Text=" (avg: " Foreground="{DynamicResource MahApps.Brushes.Gray3}" FontSize="11" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding AvgSpeedDisplay}" Foreground="{DynamicResource MahApps.Brushes.Gray3}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text=")" Foreground="{DynamicResource MahApps.Brushes.Gray3}" FontSize="11" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Time Left Row -->
+                    <Grid Grid.Row="5" Margin="0,4,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Time left" Style="{StaticResource StatLabel}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding TimeLeftDisplay}" 
+                                   Style="{StaticResource StatValue}"/>
+                    </Grid>
+
+                    <!-- Live Telemetry: Segments + Chunk Size Row -->
+                    <Grid Grid.Row="6" Margin="0,4,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Segments" Style="{StaticResource StatLabel}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <TextBlock Text="{Binding ActiveSegmentsDisplay}" Style="{StaticResource StatValue}"/>
+                            <TextBlock Text="  |  Chunk: " Foreground="{DynamicResource MahApps.Brushes.Gray3}" FontSize="11" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding ChunkSizeDisplay}" Foreground="{DynamicResource MahApps.Brushes.Accent}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                    
+                    <!-- Main Progress Bar -->
+                    <Grid Grid.Row="7" Margin="0,12,0,8">
+                        <controls:EnhancedProgressBar x:Name="MainProgressBar" Height="26" 
+                                     Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100"
+                                     ShowPercentage="True"
+                                     AccentColor="#FF00D4AA"/>
+                    </Grid>
+
+                    <!-- Segment Visualization Bar -->
+                    <Grid Grid.Row="8" Margin="0,4,0,0">
+                        <ItemsControl x:Name="SegmentVisualization" 
+                                      ItemsSource="{Binding SegmentBlocks}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Rows="1"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Height="12" Margin="0.5,0" 
+                                            Background="{Binding BlockColor}"
+                                            CornerRadius="1"
+                                            ToolTip="{Binding Tooltip}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Grid>
+            </TabItem>
+            
+            <!-- Speed Limiter Tab -->
+            <TabItem Header="Speed Limiter">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Real-time Speed Graph -->
+                    <Border Grid.Row="0" CornerRadius="6" Margin="0,0,0,16"
+                            BorderBrush="{DynamicResource MahApps.Brushes.Gray8}"
+                            BorderThickness="1">
+                        <controls:SpeedGraph x:Name="SpeedGraphControl" Height="100"
+                                             Speed="{Binding CurrentSpeedBytesPerSecond}"
+                                             AccentColor="#FF00D4AA"/>
+                    </Border>
+
+                    <CheckBox x:Name="EnableSpeedLimitCheckBox" Grid.Row="1"
+                              Content="Enable speed limit for this download"
+                              IsChecked="{Binding SpeedLimitEnabled, Mode=TwoWay}"
+                              FontSize="13" Margin="0,0,0,16"/>
+
+                    <Grid Grid.Row="2" IsEnabled="{Binding SpeedLimitEnabled}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Maximum speed:" VerticalAlignment="Center" 
+                                   FontSize="13" Margin="0,0,12,0"/>
+                        <mah:NumericUpDown Grid.Column="1" Value="{Binding SpeedLimitKBps, Mode=TwoWay}"
+                                           Minimum="0" Maximum="100000" Interval="100"
+                                           StringFormat="N0"/>
+                        <TextBlock Grid.Column="2" Text="KB/s" VerticalAlignment="Center" 
+                                   FontSize="13" Margin="8,0,0,0"/>
+                    </Grid>
+
+                    <TextBlock Grid.Row="3" VerticalAlignment="Bottom" FontSize="11"
+                               Foreground="{DynamicResource MahApps.Brushes.Gray3}"
+                               TextWrapping="Wrap">
+                        Note: Setting speed limit to 0 means no limit will be applied.
+                    </TextBlock>
+                </Grid>
+            </TabItem>
+            
+            <!-- Options on Completion Tab -->
+            <TabItem Header="Options on completion">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    
+                    <CheckBox Content="Play a sound when download completes"
+                              IsChecked="{Binding PlaySoundOnComplete, Mode=TwoWay}"
+                              FontSize="13" Margin="0,0,0,12"/>
+                    
+                    <CheckBox Grid.Row="1" Content="Show notification when download completes"
+                              IsChecked="{Binding ShowNotificationOnComplete, Mode=TwoWay}"
+                              FontSize="13" Margin="0,0,0,12"/>
+                    
+                    <CheckBox Grid.Row="2" Content="Open containing folder when download completes"
+                              IsChecked="{Binding OpenFolderOnComplete, Mode=TwoWay}"
+                              FontSize="13" Margin="0,0,0,12"/>
+                    
+                    <CheckBox Grid.Row="3" Content="Close this window when download completes"
+                              IsChecked="{Binding CloseWindowOnComplete, Mode=TwoWay}"
+                              FontSize="13" Margin="0,0,0,12"/>
+                    
+                    <Grid Grid.Row="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <CheckBox x:Name="RunCommandCheckBox" Content="Run command:"
+                                  IsChecked="{Binding RunCommandOnComplete, Mode=TwoWay}"
+                                  FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" 
+                                 Text="{Binding CommandToRun, Mode=TwoWay}"
+                                 IsEnabled="{Binding RunCommandOnComplete}"
+                                 FontSize="12" Padding="6,4"/>
+                        <Button Grid.Column="2" Content="..." Width="30" Height="26" Margin="4,0,0,0"
+                                IsEnabled="{Binding RunCommandOnComplete}"
+                                Click="BrowseCommand_Click"/>
+                    </Grid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        
+        <!-- Segment Details Panel -->
+        <Grid Grid.Row="1" Margin="8,8,8,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            
+            <!-- Toggle Details Button & Label -->
+            <Grid Grid.Row="0" Margin="0,0,0,4">
+                <Button x:Name="ToggleDetailsButton" HorizontalAlignment="Left"
+                        Click="ToggleDetails_Click" Padding="8,4"
+                        Background="Transparent" BorderThickness="0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="ToggleDetailsText" Text="&lt;&lt; Hide details" FontSize="11"/>
+                    </StackPanel>
+                </Button>
+                <TextBlock Text="Start positions and download progress by connections" 
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontSize="10" Foreground="{DynamicResource MahApps.Brushes.Gray3}"/>
+            </Grid>
+            
+            <!-- Segments DataGrid -->
+            <DataGrid x:Name="SegmentsDataGrid" Grid.Row="1" 
+                      ItemsSource="{Binding Segments}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserAddRows="False"
+                      CanUserDeleteRows="False"
+                      CanUserReorderColumns="False"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      SelectionMode="Single"
+                      RowHeight="26"
+                      FontSize="12">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="N." Binding="{Binding SegmentNumber}" Width="40"/>
+                    <DataGridTextColumn Header="Downloaded" Binding="{Binding DownloadedDisplay}" Width="100"/>
+                    <DataGridTextColumn Header="Info" Binding="{Binding StatusInfo}" Width="*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+        
+        <!-- Bottom Action Buttons -->
+        <Grid Grid.Row="2" Margin="8,8,8,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            
+            <Button x:Name="ToggleDetailsBtn" Grid.Column="0" 
+                    Content="Hide details" Style="{StaticResource ActionButton}"
+                    Click="ToggleDetails_Click"/>
+            
+            <Button x:Name="PauseResumeButton" Grid.Column="2" 
+                    Content="{Binding PauseResumeText}" Style="{StaticResource ActionButton}"
+                    Click="PauseResume_Click"/>
+            
+            <Button x:Name="CancelDownloadButton" Grid.Column="3" 
+                    Content="Cancel" Style="{StaticResource ActionButton}"
+                    Click="CancelDownload_Click"/>
+        </Grid>
+    </Grid>
+</mah:MetroWindow>

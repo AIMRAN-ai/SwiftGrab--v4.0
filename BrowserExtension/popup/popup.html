@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=360">
+    <title>SwiftGrab</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="popup-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <img class="logo-icon-img" id="logoIcon" src="../icons/icon_aqua_32.png" alt="SwiftGrab" width="28" height="28">
+                <span class="logo-text">SwiftGrab</span>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="settingsBtn" title="Settings">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main View -->
+        <main class="main-view" id="mainView">
+            <!-- Status Card -->
+            <div class="status-card">
+                <div class="status-indicator" id="statusIndicator">
+                    <div class="status-dot"></div>
+                    <span>Checking connection…</span>
+                </div>
+                <div class="stats">
+                    <div class="stat">
+                        <span class="stat-value" id="activeDownloads">0</span>
+                        <span class="stat-label">Active</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="completedDownloads">0</span>
+                        <span class="stat-label">Done</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="section">
+                <h3 class="section-title">Quick Actions</h3>
+                <div class="action-grid">
+                    <button class="action-btn primary" id="addUrlBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                        </svg>
+                        <span>Add URL</span>
+                    </button>
+                    <button class="action-btn" id="downloadVideoBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        <span>Get Video</span>
+                    </button>
+                    <button class="action-btn" id="openAppBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                            <line x1="8" y1="21" x2="16" y2="21"></line>
+                            <line x1="12" y1="17" x2="12" y2="21"></line>
+                        </svg>
+                        <span>Open App</span>
+                    </button>
+                    <button class="action-btn" id="historyBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span>History</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Detected Videos -->
+            <div class="section" id="videosSection" style="display: none;">
+                <h3 class="section-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    Videos on this page
+                </h3>
+                <div class="video-list" id="videoList">
+                    <!-- Videos will be injected here -->
+                </div>
+            </div>
+
+            <!-- Recent Downloads -->
+            <div class="section">
+                <h3 class="section-title">Recent Downloads</h3>
+                <div class="download-list" id="downloadList">
+                    <div class="empty-state">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <p>No recent downloads</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Settings View -->
+        <div class="settings-view hidden" id="settingsView">
+            <div class="settings-header">
+                <button class="back-btn" id="backBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <h2>Settings</h2>
+            </div>
+
+            <div class="settings-content">
+                <!-- Download Settings -->
+                <div class="settings-group">
+                    <h4 class="settings-group-title">Downloads</h4>
+                    
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-label">Auto-intercept downloads</span>
+                            <span class="setting-desc">Capture large file downloads automatically</span>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="autoIntercept" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-label">Minimum file size</span>
+                            <span class="setting-desc">Only intercept files larger than</span>
+                        </div>
+                        <select id="minFileSize" class="setting-select">
+                            <option value="0" selected>All files (recommended)</option>
+                            <option value="1">1 MB</option>
+                            <option value="5">5 MB</option>
+                            <option value="10">10 MB</option>
+                            <option value="50">50 MB</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Video Settings -->
+                <div class="settings-group">
+                    <h4 class="settings-group-title">Video Detection</h4>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-label">Show download button on videos</span>
+                            <span class="setting-desc">Display overlay on detected videos</span>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="showVideoOverlay" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-label">Default video quality</span>
+                            <span class="setting-desc">Preferred resolution for downloads</span>
+                        </div>
+                        <select id="defaultQuality" class="setting-select">
+                            <option value="best">Best Available</option>
+                            <option value="8K">8K Ultra HD</option>
+                            <option value="4K">4K Ultra HD</option>
+                            <option value="2K">2K QHD</option>
+                            <option value="1080p" selected>1080p Full HD</option>
+                            <option value="720p">720p HD</option>
+                            <option value="480p">480p</option>
+                            <option value="360p">360p</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-label">Extract audio only option</span>
+                            <span class="setting-desc">Show audio-only download option</span>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="showAudioOption" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Appearance -->
+                <div class="settings-group">
+                    <h4 class="settings-group-title">Appearance</h4>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-label">Theme</span>
+                        </div>
+                        <select id="theme" class="setting-select">
+                            <option value="dark" selected>Dark</option>
+                            <option value="light">Light</option>
+                            <option value="system">System</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- About -->
+                <div class="settings-group">
+                    <h4 class="settings-group-title">About</h4>
+                    <div class="about-info">
+                        <img class="about-logo-img" id="aboutLogoIcon" src="../icons/icon_aqua_48.png" alt="SwiftGrab" width="36" height="36">
+                        <span class="about-name">SwiftGrab</span>
+                        <span class="about-version">v4.0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Video Quality Modal -->
+        <div class="modal hidden" id="qualityModal">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Select Quality</h3>
+                    <button class="modal-close" id="closeModal">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="video-preview">
+                        <div class="video-thumb" id="videoThumb"></div>
+                        <div class="video-info">
+                            <span class="video-title" id="videoTitle">Video Title</span>
+                            <span class="video-duration" id="videoDuration">00:00</span>
+                        </div>
+                    </div>
+                    <div class="quality-options" id="qualityOptions">
+                        <!-- Quality options will be injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

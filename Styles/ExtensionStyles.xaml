@@ -1,0 +1,286 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ═══════════════════════════════════════════════════════════════════════════
+         BROWSER EXTENSION MANAGER - DRAG & DROP STYLES
+         Beautiful animated cards for extension installation
+    ═══════════════════════════════════════════════════════════════════════════ -->
+
+    <!-- Gradient Colors -->
+    <Color x:Key="Extension.Chrome.Color">#FF4285F4</Color>
+    <Color x:Key="Extension.Edge.Color">#FF0078D4</Color>
+    <Color x:Key="Extension.Firefox.Color">#FFFF7139</Color>
+    <Color x:Key="Extension.Brave.Color">#FFFB542B</Color>
+    <Color x:Key="Extension.Opera.Color">#FFFF1B2D</Color>
+    <Color x:Key="Extension.Vivaldi.Color">#FFEF3939</Color>
+
+    <!-- Draggable Extension Box Style -->
+    <Style x:Key="Extension.DraggableBox" TargetType="Border">
+        <Setter Property="Width" Value="190"/>
+        <Setter Property="Height" Value="190"/>
+        <Setter Property="CornerRadius" Value="24"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        <Setter Property="RenderTransform">
+            <Setter.Value>
+                <TransformGroup>
+                    <ScaleTransform ScaleX="1" ScaleY="1"/>
+                    <TranslateTransform X="0" Y="0"/>
+                </TransformGroup>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF0E0E1E" Offset="0"/>
+                    <GradientStop Color="#FF1A1A35" Offset="0.5"/>
+                    <GradientStop Color="#FF0E0E1E" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="BorderBrush">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF00FFFF" Offset="0"/>
+                    <GradientStop Color="#FF8B5CF6" Offset="0.4"/>
+                    <GradientStop Color="#FFFF8800" Offset="0.7"/>
+                    <GradientStop Color="#FF00FFFF" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="BorderThickness" Value="2.5"/>
+        <Setter Property="Effect">
+            <Setter.Value>
+                <DropShadowEffect Color="#FF00D4AA" BlurRadius="28" ShadowDepth="0" Opacity="0.45"/>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Browser Card Style -->
+    <Style x:Key="Extension.BrowserCard" TargetType="Border">
+        <Setter Property="Width" Value="140"/>
+        <Setter Property="Height" Value="160"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Margin" Value="8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        <Setter Property="RenderTransform">
+            <Setter.Value>
+                <TransformGroup>
+                    <ScaleTransform ScaleX="1" ScaleY="1"/>
+                    <TranslateTransform X="0" Y="0"/>
+                </TransformGroup>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#FF252540" Offset="0"/>
+                    <GradientStop Color="#FF1A1A2E" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="BorderBrush" Value="#FF3D3D5C"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Effect">
+            <Setter.Value>
+                <DropShadowEffect Color="#FF000000" BlurRadius="15" ShadowDepth="5" Opacity="0.3"/>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Install Button Style -->
+    <Style x:Key="Extension.InstallButton" TargetType="Button">
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Padding" Value="20,0"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="#FF0D0D15"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="InstallBorder" CornerRadius="18" 
+                            Padding="{TemplateBinding Padding}"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#FF00FFFF" Offset="0"/>
+                                <GradientStop Color="#FF00B894" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Border.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="InstallScale" ScaleX="1" ScaleY="1"/>
+                            </TransformGroup>
+                        </Border.RenderTransform>
+                        <Border.Effect>
+                            <DropShadowEffect x:Name="InstallShadow" Color="#FF00D4AA" 
+                                              BlurRadius="10" ShadowDepth="0" Opacity="0.4"/>
+                        </Border.Effect>
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="InstallScale" 
+                                                         Storyboard.TargetProperty="ScaleX" To="1.05" Duration="0:0:0.15"/>
+                                        <DoubleAnimation Storyboard.TargetName="InstallScale" 
+                                                         Storyboard.TargetProperty="ScaleY" To="1.05" Duration="0:0:0.15"/>
+                                        <DoubleAnimation Storyboard.TargetName="InstallShadow" 
+                                                         Storyboard.TargetProperty="BlurRadius" To="20" Duration="0:0:0.15"/>
+                                        <DoubleAnimation Storyboard.TargetName="InstallShadow" 
+                                                         Storyboard.TargetProperty="Opacity" To="0.7" Duration="0:0:0.15"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="InstallScale" 
+                                                         Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
+                                        <DoubleAnimation Storyboard.TargetName="InstallScale" 
+                                                         Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
+                                        <DoubleAnimation Storyboard.TargetName="InstallShadow" 
+                                                         Storyboard.TargetProperty="BlurRadius" To="10" Duration="0:0:0.15"/>
+                                        <DoubleAnimation Storyboard.TargetName="InstallShadow" 
+                                                         Storyboard.TargetProperty="Opacity" To="0.4" Duration="0:0:0.15"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="InstallScale" 
+                                                         Storyboard.TargetProperty="ScaleX" To="0.95" Duration="0:0:0.05"/>
+                                        <DoubleAnimation Storyboard.TargetName="InstallScale" 
+                                                         Storyboard.TargetProperty="ScaleY" To="0.95" Duration="0:0:0.05"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Open All Browsers Button Style -->
+    <Style x:Key="Extension.OpenAllButton" TargetType="Button">
+        <Setter Property="Height" Value="50"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="OpenAllBorder" CornerRadius="25" 
+                            Padding="30,0"
+                            RenderTransformOrigin="0.5,0.5">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#FF8B5CF6" Offset="0"/>
+                                <GradientStop Color="#FFEC4899" Offset="0.5"/>
+                                <GradientStop Color="#FF00D4AA" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Border.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="OpenAllScale" ScaleX="1" ScaleY="1"/>
+                                <TranslateTransform x:Name="OpenAllLift" Y="0"/>
+                            </TransformGroup>
+                        </Border.RenderTransform>
+                        <Border.Effect>
+                            <DropShadowEffect x:Name="OpenAllShadow" Color="#FF8B5CF6" 
+                                              BlurRadius="20" ShadowDepth="0" Opacity="0.5"/>
+                        </Border.Effect>
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="OpenAllScale" 
+                                                         Storyboard.TargetProperty="ScaleX" To="1.03" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetName="OpenAllScale" 
+                                                         Storyboard.TargetProperty="ScaleY" To="1.03" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetName="OpenAllLift" 
+                                                         Storyboard.TargetProperty="Y" To="-3" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetName="OpenAllShadow" 
+                                                         Storyboard.TargetProperty="BlurRadius" To="30" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetName="OpenAllShadow" 
+                                                         Storyboard.TargetProperty="Opacity" To="0.7" Duration="0:0:0.2"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="OpenAllScale" 
+                                                         Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetName="OpenAllScale" 
+                                                         Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetName="OpenAllLift" 
+                                                         Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetName="OpenAllShadow" 
+                                                         Storyboard.TargetProperty="BlurRadius" To="20" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetName="OpenAllShadow" 
+                                                         Storyboard.TargetProperty="Opacity" To="0.5" Duration="0:0:0.2"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Drag Hint Animation Style -->
+    <Style x:Key="Extension.DragHint" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Foreground" Value="#FF666688"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="FontStyle" Value="Italic"/>
+    </Style>
+
+    <!-- Status Badge Style -->
+    <Style x:Key="Extension.StatusBadge" TargetType="Border">
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- Instruction Card Style -->
+    <Style x:Key="Extension.InstructionCard" TargetType="Border">
+        <Setter Property="Background" Value="#FF1A1A2E"/>
+        <Setter Property="BorderBrush" Value="#FF2D2D4A"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="20"/>
+        <Setter Property="Margin" Value="0,10"/>
+    </Style>
+
+    <!-- Step Number Style -->
+    <Style x:Key="Extension.StepNumber" TargetType="Border">
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Margin" Value="0,0,12,0"/>
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF00FFFF" Offset="0"/>
+                    <GradientStop Color="#FF00B894" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

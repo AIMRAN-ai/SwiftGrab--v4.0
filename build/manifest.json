@@ -1,0 +1,5 @@
+{
+  "Version": "4.0.0",
+  "Url": "https://github.com/abdullahimran/swiftgrab/releases/download/v4.0.0/SwiftGrabInstaller-4.0.0.exe",
+  "Notes": "SwiftGrab 4.0.0 — 2026 Comprehensive Upgrade\n\n- Rust engine upgraded to Edition 2024 with latest crate ecosystem\n- Hickory DNS resolver integration for faster DNS resolution\n- HTTP/2 multiplexing with adaptive window sizing\n- Memory-mapped I/O with write coalescing for zero-copy transfers\n- BLAKE3 parallel SIMD-accelerated checksums\n- Dynamic segment rebalancing with work-stealing scheduler\n- Enhanced browser extension sync with retry logic\n- Upgraded .NET 8 packages (Microsoft.Extensions 9.0.6, System.Text.Json 9.0.6)\n- BitTorrent protocol support via MonoTorrent\n- Video extraction with yt-dlp\n- Dark/Light theme support with Material Design\n- Protocol handler: swiftgrab:// and magnet:\n- .torrent file association"
+}

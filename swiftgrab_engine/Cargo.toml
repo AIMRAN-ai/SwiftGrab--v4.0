@@ -1,0 +1,86 @@
+[package]
+name = "swiftgrab_engine"
+version = "4.0.0"
+edition = "2021"
+rust-version = "1.85"
+description = "High-performance download engine for SwiftGrab — advanced segmented downloader with HTTP/2+3, zero-copy streaming, memory-mapped I/O, and token-bucket bandwidth shaping"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# ── Async runtime & utilities ──
+tokio = { version = "1.44", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec", "io"] }
+futures = "0.3"
+pin-project-lite = "0.2"
+
+# ── HTTP client — HTTP/2, rustls TLS, transparent decompression ──
+reqwest = { version = "0.12", default-features = false, features = [
+    "rustls-tls-native-roots",
+    "http2",
+    "stream",
+    "gzip",
+    "brotli",
+    "zstd",
+    "socks",
+    "json",
+    "hickory-dns",
+] }
+
+# ── Zero-copy buffer management ──
+bytes = "1"
+
+# ── Concurrency primitives ──
+dashmap = "6"
+parking_lot = "0.12"
+
+# ── Rate limiting — token-bucket bandwidth shaping ──
+governor = "0.8"
+
+# ── Retry strategies — exponential backoff with jitter ──
+backon = "1"
+
+# ── Fast parallel checksumming ──
+blake3 = "1"
+
+# ── Memory-mapped file I/O ──
+memmap2 = "0.9"
+
+# ── Error handling ──
+thiserror = "2"
+
+# ── Structured logging / tracing ──
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# ── Serialization ──
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# ── Transparent async decompression ──
+async-compression = { version = "0.4", features = ["tokio", "gzip", "brotli", "zstd"] }
+
+# ── Fast random number generation for jitter calculation ──
+fastrand = "2"
+
+# ── Windows API bindings (sparse file support on NTFS) ──
+windows = { version = "0.60", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_Security",
+] }
+
+# ── HTTP/3 QUIC support (experimental, compile-time feature) ──
+# quinn = "0.11"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+[profile.release.package."*"]
+opt-level = 3

@@ -1,0 +1,325 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ═══════════════════════════════════════════════════════════════════════════════════
+         SWIFTGRAB CONSOLIDATED THEME - AUTHORITATIVE RESOURCE DICTIONARY
+
+         Purpose: Single source of truth for all theme, color, and styling resources.
+         Eliminates duplication and establishes clear precedence hierarchy.
+
+         Design Layers:
+         1. Base Theme Colors (Dark/Light palettes)
+         2. Material Design 3 Tokens (semantic naming)
+         3. Component-Specific Resources (buttons, title bar, etc.)
+         4. Effects & Animations (glows, shadows, transitions)
+
+         Principle: Later sections override earlier ones intentionally; no silent conflicts.
+    ═══════════════════════════════════════════════════════════════════════════════════ -->
+
+    <!-- ═══════════════════════════════════════════════════════════════════════════════════
+         SECTION 1: BASE THEME PALETTE
+         Primary dark theme with curated accent colors
+    ═══════════════════════════════════════════════════════════════════════════════════ -->
+
+    <!-- Primary Backgrounds -->
+    <Color x:Key="Theme.Surface.Primary">#FF0D0D15</Color>
+    <Color x:Key="Theme.Surface.Secondary">#FF151520</Color>
+    <Color x:Key="Theme.Surface.Tertiary">#FF1A1A2E</Color>
+
+    <!-- Primary Text Colors -->
+    <Color x:Key="Theme.Text.Primary">#FFF3F6FF</Color>
+    <Color x:Key="Theme.Text.Secondary">#FFA0AEC0</Color>
+    <Color x:Key="Theme.Text.Tertiary">#FF8899BB</Color>
+
+    <!-- Primary Accent Colors (Unified) -->
+    <Color x:Key="Theme.Accent.Cyan">#FF00D4AA</Color>
+    <Color x:Key="Theme.Accent.Magenta">#FFFF00FF</Color>
+    <Color x:Key="Theme.Accent.Purple">#FF8B5CF6</Color>
+    <Color x:Key="Theme.Accent.Orange">#FFFF8800</Color>
+    <Color x:Key="Theme.Accent.Blue">#FF0088FF</Color>
+
+    <!-- Window & Border Colors -->
+    <Color x:Key="Theme.Window.Background">#FF0A0E27</Color>
+    <Color x:Key="Theme.Window.Foreground">#FFF3F6FF</Color>
+    <Color x:Key="Theme.Window.Border">#FF2A9D8F</Color>
+
+    <!-- Control Colors -->
+    <Color x:Key="Theme.Control.Disabled">#E0E0E0</Color>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════════════════
+         SECTION 2: BRUSHES (SOLID & GRADIENT)
+    ═══════════════════════════════════════════════════════════════════════════════════ -->
+
+    <!-- Solid Color Brushes -->
+    <SolidColorBrush x:Key="Theme.Brush.Surface.Primary" Color="{StaticResource Theme.Surface.Primary}" />
+    <SolidColorBrush x:Key="Theme.Brush.Surface.Secondary" Color="{StaticResource Theme.Surface.Secondary}" />
+    <SolidColorBrush x:Key="Theme.Brush.Surface.Tertiary" Color="{StaticResource Theme.Surface.Tertiary}" />
+
+    <SolidColorBrush x:Key="Theme.Brush.Text.Primary" Color="{StaticResource Theme.Text.Primary}" />
+    <SolidColorBrush x:Key="Theme.Brush.Text.Secondary" Color="{StaticResource Theme.Text.Secondary}" />
+
+    <SolidColorBrush x:Key="Theme.Brush.Accent.Cyan" Color="{StaticResource Theme.Accent.Cyan}" />
+    <SolidColorBrush x:Key="Theme.Brush.Accent.Purple" Color="{StaticResource Theme.Accent.Purple}" />
+    <SolidColorBrush x:Key="Theme.Brush.Accent.Orange" Color="{StaticResource Theme.Accent.Orange}" />
+
+    <SolidColorBrush x:Key="Theme.Brush.Window.Background" Color="{StaticResource Theme.Window.Background}" />
+    <SolidColorBrush x:Key="Theme.Brush.Window.Foreground" Color="{StaticResource Theme.Window.Foreground}" />
+
+    <!-- Gradient Brushes - Title Bar -->
+    <LinearGradientBrush x:Key="Theme.Brush.TitleBar.Background" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FF080810" Offset="0" />
+        <GradientStop Color="#FF0D1020" Offset="0.3" />
+        <GradientStop Color="#FF101428" Offset="0.7" />
+        <GradientStop Color="#FF080810" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Theme.Brush.TitleBar.Border" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#2A9D8F" Offset="0" />
+        <GradientStop Color="#E76F51" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Gradient Brushes - Logo/Branding -->
+    <LinearGradientBrush x:Key="Theme.Brush.Logo.Accent" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#00FFFF" Offset="0" />
+        <GradientStop Color="#FF8800" Offset="0.5" />
+        <GradientStop Color="#8B5CF6" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Theme.Brush.Logo.Frame" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#00FFFF" Offset="0" />
+        <GradientStop Color="#FF8800" Offset="0.5" />
+        <GradientStop Color="#8B5CF6" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Gradient Brushes - Holographic (Futuristic) -->
+    <LinearGradientBrush x:Key="Theme.Brush.Holographic.Horizontal" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FF00FFFF" Offset="0" />
+        <GradientStop Color="#FF00FF88" Offset="0.25" />
+        <GradientStop Color="#FFFF00FF" Offset="0.5" />
+        <GradientStop Color="#FF8800FF" Offset="0.75" />
+        <GradientStop Color="#FF00FFFF" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Theme.Brush.Holographic.Vertical" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF00D4AA" Offset="0" />
+        <GradientStop Color="#FF8B5CF6" Offset="0.5" />
+        <GradientStop Color="#FFFF6B9D" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Gradient Brushes - Glassmorphism -->
+    <LinearGradientBrush x:Key="Theme.Brush.Glass.Background" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#DD0D0D18" Offset="0" />
+        <GradientStop Color="#CC151520" Offset="0.5" />
+        <GradientStop Color="#BB0D0D18" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Theme.Brush.Glass.Border" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#4400FFFF" Offset="0" />
+        <GradientStop Color="#22FF00FF" Offset="0.5" />
+        <GradientStop Color="#4400FF88" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Gradient Brushes - Buttons (Primary/Filled) -->
+    <LinearGradientBrush x:Key="Theme.Brush.Button.Primary.Background" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF00D4AA" Offset="0" />
+        <GradientStop Color="#FF00B89A" Offset="0.5" />
+        <GradientStop Color="#FF009988" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Gradient Brushes - Cinematic Button -->
+    <LinearGradientBrush x:Key="Theme.Brush.Button.Cinematic.Background" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF2B2E3E" Offset="0" />
+        <GradientStop Color="#FF1D1F2A" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Shimmer Effect -->
+    <LinearGradientBrush x:Key="Theme.Brush.Shimmer" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00FFFFFF" Offset="0" />
+        <GradientStop Color="#1AFFFFFF" Offset="0.35" />
+        <GradientStop Color="#33FFFFFF" Offset="0.5" />
+        <GradientStop Color="#1AFFFFFF" Offset="0.65" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Radial Gradient - Glow Effects -->
+    <RadialGradientBrush x:Key="Theme.Brush.Glow.Cyan" GradientOrigin="0.5,0.5" Center="0.5,0.5">
+        <GradientStop Color="#8800FFFF" Offset="0" />
+        <GradientStop Color="#4400FFFF" Offset="0.5" />
+        <GradientStop Color="#0000FFFF" Offset="1" />
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="Theme.Brush.Glow.Magenta" GradientOrigin="0.5,0.5" Center="0.5,0.5">
+        <GradientStop Color="#88FF00FF" Offset="0" />
+        <GradientStop Color="#44FF00FF" Offset="0.5" />
+        <GradientStop Color="#00FF00FF" Offset="1" />
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="Theme.Brush.Glow.Purple" GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.6" RadiusY="0.6">
+        <GradientStop Color="#8800D4AA" Offset="0" />
+        <GradientStop Color="#4400D4AA" Offset="0.5" />
+        <GradientStop Color="#0000D4AA" Offset="1" />
+    </RadialGradientBrush>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════════════════
+         SECTION 3: COMPONENT STYLES - BUTTONS
+    ═══════════════════════════════════════════════════════════════════════════════════ -->
+
+    <!-- Primary Button (Filled) - Unified for all primary actions -->
+    <Style x:Key="Theme.Button.Primary" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource Theme.Brush.Button.Primary.Background}" />
+        <Setter Property="Foreground" Value="{StaticResource Theme.Brush.Text.Primary}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}"
+                            CornerRadius="8"
+                            x:Name="BackgroundBorder">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="4" ShadowDepth="2" Opacity="0.15" />
+                        </Border.Effect>
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="BackgroundBorder" Property="Opacity" Value="0.85" />
+                            <Setter TargetName="BackgroundBorder" Property="Effect">
+                                <Setter.Value>
+                                    <DropShadowEffect BlurRadius="8" ShadowDepth="4" Opacity="0.25" />
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="BackgroundBorder" Property="Opacity" Value="0.7" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="BackgroundBorder" Property="Background" Value="#E0E0E0" />
+                            <Setter TargetName="BackgroundBorder" Property="Opacity" Value="0.38" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Secondary Button (Outlined) -->
+    <Style x:Key="Theme.Button.Secondary" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Theme.Brush.Accent.Cyan}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Theme.Brush.Accent.Cyan}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8"
+                            x:Name="OutlinedBorder">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="OutlinedBorder" Property="Background" Value="#1A1A2E" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="OutlinedBorder" Property="Opacity" Value="0.85" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="OutlinedBorder" Property="BorderBrush" Value="#E0E0E0" />
+                            <Setter Property="Foreground" Value="#BDBDBD" />
+                            <Setter TargetName="OutlinedBorder" Property="Opacity" Value="0.38" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════════════════
+         SECTION 4: COMPONENT STYLES - TITLE BAR
+    ═══════════════════════════════════════════════════════════════════════════════════ -->
+
+    <Style x:Key="Theme.TitleBar.WindowControlButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Theme.Brush.Text.Primary}" />
+        <Setter Property="Width" Value="45" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Name="Border" 
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                        Margin="{TemplateBinding Padding}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Border" Property="Background" Value="#1A1A1A" />
+                            <Setter Property="Foreground" Value="{StaticResource Theme.Brush.Accent.Cyan}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Border" Property="Background" Value="#0F0F0F" />
+                            <Setter Property="Foreground" Value="#00D4AA" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Border" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════════════════
+         SECTION 5: COMPATIBILITY ALIASES
+         Map old resource keys to new consolidated ones for backward compatibility
+    ═══════════════════════════════════════════════════════════════════════════════════ -->
+
+    <!-- MaterialDesign3 Compatibility -->
+    <SolidColorBrush x:Key="MD3.Dark.Surface.Brush" Color="{StaticResource Theme.Surface.Primary}" />
+    <SolidColorBrush x:Key="MD3.Dark.OnSurface.Brush" Color="{StaticResource Theme.Text.Primary}" />
+
+    <!-- DarkTheme Compatibility -->
+    <SolidColorBrush x:Key="BackgroundDarkBrush" Color="{StaticResource Theme.Surface.Primary}" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource Theme.Text.Primary}" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource Theme.Accent.Cyan}" />
+    <SolidColorBrush x:Key="AcrylicWindowBackground" Color="{StaticResource Theme.Window.Background}" />
+
+    <!-- UnifiedTitleBar Compatibility -->
+    <SolidColorBrush x:Key="UnifiedTitleBarBackground" Color="{StaticResource Theme.Surface.Primary}" />
+    <SolidColorBrush x:Key="UnifiedTitleBarForeground" Color="{StaticResource Theme.Text.Primary}" />
+    <SolidColorBrush x:Key="UnifiedTitleBarGlow" Color="{StaticResource Theme.Accent.Cyan}" />
+    <SolidColorBrush x:Key="LogoGlowColor" Color="#00FFFF" />
+
+    <!-- FuturisticStyles Compatibility -->
+    <Color x:Key="Neon.Cyan">#FF00FFFF</Color>
+    <!-- Neon.Glow.Cyan references Theme.Brush.Glow.Cyan (RadialGradientBrush) defined above -->
+    <LinearGradientBrush x:Key="Holographic.Gradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FF00FFFF" Offset="0" />
+        <GradientStop Color="#FF00FF88" Offset="0.25" />
+        <GradientStop Color="#FFFF00FF" Offset="0.5" />
+        <GradientStop Color="#FF8800FF" Offset="0.75" />
+        <GradientStop Color="#FF00FFFF" Offset="1" />
+    </LinearGradientBrush>
+
+</ResourceDictionary>

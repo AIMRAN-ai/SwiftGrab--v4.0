@@ -1,0 +1,563 @@
+<mah:MetroWindow 
+    x:Class="SwiftGrab.Views.BrowserExtensionDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="Browser Extension Manager"
+    Width="900" Height="720"
+    WindowStartupLocation="CenterOwner"
+    ResizeMode="CanResizeWithGrip"
+    MinWidth="800" MinHeight="600"
+    TitleCharacterCasing="Normal"
+    ShowTitleBar="True"
+    TitleBarHeight="52"
+    Style="{StaticResource UnifiedMetroWindowStyle}"
+    ShowIconOnTitleBar="False"
+    TitleForeground="Transparent"
+    WindowTitleBrush="{DynamicResource UnifiedTitleBarBackground}"
+    NonActiveWindowTitleBrush="{DynamicResource UnifiedTitleBarBackground}"
+    GlowBrush="{DynamicResource UnifiedTitleBarGlow}"
+    BorderThickness="1"
+    BorderBrush="{DynamicResource UnifiedTitleBarBorder}"
+    NonActiveBorderBrush="{DynamicResource UnifiedTitleBarBorder}">
+
+    <!-- Branded Title Bar matching MainWindow -->
+    <mah:MetroWindow.LeftWindowCommands>
+        <mah:WindowCommands>
+            <Button IsHitTestVisible="False" Padding="6,0" Margin="4,0,0,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- SwiftGrab Logo Image with Always-On Neon Glow -->
+                    <Grid Margin="0,0,8,0" Width="32" Height="32">
+                        <Border Width="32" Height="32" CornerRadius="16" BorderThickness="1.4"
+                                Background="Transparent">
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FF00FFFF" Offset="0"/>
+                                    <GradientStop Color="#FFFF8800" Offset="0.5"/>
+                                    <GradientStop Color="#FF8B5CF6" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                            <Border.Effect>
+                                <DropShadowEffect Color="#00FFFF" BlurRadius="14" ShadowDepth="0" Opacity="0.85"/>
+                            </Border.Effect>
+                            <Border.Triggers>
+                                <EventTrigger RoutedEvent="Border.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.BlurRadius)"
+                                                             From="12" To="22" Duration="0:0:1.5">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <SineEase EasingMode="EaseInOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)"
+                                                             From="0.7" To="1.0" Duration="0:0:1.5">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <SineEase EasingMode="EaseInOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Border.Triggers>
+                            <Image Source="/Assets/Images/SwiftGrab-Logo.png" Stretch="UniformToFill"
+                                   Margin="3" RenderOptions.BitmapScalingMode="HighQuality">
+                                <Image.Clip>
+                                    <EllipseGeometry Center="11.5,11.5" RadiusX="11.5" RadiusY="11.5"/>
+                                </Image.Clip>
+                            </Image>
+                        </Border>
+                    </Grid>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontWeight="Bold" FontSize="13">
+                            <TextBlock.Effect>
+                                <DropShadowEffect Color="#00FFFF" BlurRadius="8" ShadowDepth="0" Opacity="0.5"/>
+                            </TextBlock.Effect>
+                            <Run Text="Swift" Foreground="{DynamicResource TitleBarBrandPrimary}"/><Run Text="Grab" Foreground="{DynamicResource TitleBarBrandSecondary}"/>
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Extension Manager" FontSize="8" Foreground="{DynamicResource TitleBarTagline}"/>
+                            <Border CornerRadius="3" Padding="4,0" Margin="5,0,0,0" VerticalAlignment="Center"
+                                    Background="{DynamicResource TitleBarBadgeBg}" 
+                                    BorderBrush="{DynamicResource TitleBarBadgeBorder}" BorderThickness="0.8">
+                                <TextBlock Text="v4.0" FontSize="7" FontWeight="SemiBold" 
+                                           Foreground="{DynamicResource TitleBarBadgeText}"/>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Button>
+        </mah:WindowCommands>
+    </mah:MetroWindow.LeftWindowCommands>
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Styles/ExtensionStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Floating Animation -->
+            <Storyboard x:Key="DragBoxFloat" RepeatBehavior="Forever" AutoReverse="True">
+                <DoubleAnimation Storyboard.TargetName="DragBox"
+                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                 From="0" To="-8" Duration="0:0:2">
+                    <DoubleAnimation.EasingFunction>
+                        <SineEase EasingMode="EaseInOut"/>
+                    </DoubleAnimation.EasingFunction>
+                </DoubleAnimation>
+            </Storyboard>
+
+            <!-- Pulse Glow Animation -->
+            <Storyboard x:Key="GlowPulse" RepeatBehavior="Forever" AutoReverse="True">
+                <DoubleAnimation Storyboard.TargetName="DragBoxGlow"
+                                 Storyboard.TargetProperty="Opacity"
+                                 From="0.3" To="0.7" Duration="0:0:1.5"/>
+            </Storyboard>
+
+            <!-- Entrance Animation -->
+            <Storyboard x:Key="EntranceAnimation">
+                <DoubleAnimation Storyboard.TargetName="MainContent"
+                                 Storyboard.TargetProperty="Opacity"
+                                 From="0" To="1" Duration="0:0:0.4"/>
+                <DoubleAnimation Storyboard.TargetName="MainContent"
+                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                 From="20" To="0" Duration="0:0:0.4">
+                    <DoubleAnimation.EasingFunction>
+                        <QuadraticEase EasingMode="EaseOut"/>
+                    </DoubleAnimation.EasingFunction>
+                </DoubleAnimation>
+            </Storyboard>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Window.Triggers>
+        <EventTrigger RoutedEvent="Window.Loaded">
+            <BeginStoryboard Storyboard="{StaticResource EntranceAnimation}"/>
+            <BeginStoryboard Storyboard="{StaticResource DragBoxFloat}"/>
+            <BeginStoryboard Storyboard="{StaticResource GlowPulse}"/>
+        </EventTrigger>
+    </Window.Triggers>
+
+    <Grid Background="#FF0D0D15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#FF151520" Padding="25,20">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <TextBlock FontSize="24" FontWeight="Bold" Foreground="White">
+                        <Run Text="🧩 "/>
+                        <Run Text="Browser Extension Manager"/>
+                    </TextBlock>
+                    <TextBlock Text="Install SwiftGrab extension in your browsers for seamless download capture"
+                               Foreground="#FFAAAACC" FontSize="13" Margin="0,5,0,0"/>
+                </StackPanel>
+
+                <!-- Status Indicator -->
+                <Border Grid.Column="1" Background="#FF1E1E2E" CornerRadius="20" Padding="15,8">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="StatusDot" Width="10" Height="10" Fill="#FF00D4AA" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="StatusText" Text="Ready" Foreground="#FF00D4AA" FontSize="12"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Main Content -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="25">
+            <StackPanel x:Name="MainContent" Opacity="0">
+                <StackPanel.RenderTransform>
+                    <TranslateTransform Y="20"/>
+                </StackPanel.RenderTransform>
+
+                <!-- Method 1: Auto-Install in All Browsers -->
+                <Border Background="#FF1A1A2E" CornerRadius="16" Padding="25" Margin="0,0,0,20">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="🚀" FontSize="20" Margin="0,0,10,0"/>
+                                <TextBlock Text="Quick Install - All Browsers" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+                            </StackPanel>
+                            <TextBlock Text="Automatically open extension pages in all detected browsers. Enable Developer Mode and load the extension."
+                                       Foreground="#FFAAAACC" FontSize="13" TextWrapping="Wrap" MaxWidth="450"/>
+                            
+                            <!-- Detected Browsers -->
+                            <StackPanel Orientation="Horizontal" Margin="0,15,0,0">
+                                <TextBlock Text="Detected:" Foreground="#FF666688" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ItemsControl x:Name="DetectedBrowsersList">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#FF252540" CornerRadius="12" Padding="10,5" Margin="0,0,8,0"
+                                                    ToolTip="{Binding Name}">
+                                                <TextBlock Text="{Binding IconEmoji}" FontSize="16"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" Style="{StaticResource Extension.OpenAllButton}"
+                                Content="⚡ Open in All Browsers" Click="OpenAllBrowsers_Click"
+                                VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- Method 2: Drag & Drop Installation -->
+                <Border Background="#FF1A1A2E" CornerRadius="16" Padding="25" Margin="0,0,0,20">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Draggable Extension Box -->
+                        <Grid Margin="0,0,30,0">
+                            <!-- Glow Effect Behind - Double Layer -->
+                            <Ellipse x:Name="DragBoxGlow" Width="210" Height="210" Opacity="0.3">
+                                <Ellipse.Fill>
+                                    <RadialGradientBrush>
+                                        <GradientStop Color="#FF00FFFF" Offset="0"/>
+                                        <GradientStop Color="#448B5CF6" Offset="0.5"/>
+                                        <GradientStop Color="#0000D4AA" Offset="1"/>
+                                    </RadialGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+
+                            <!-- The Draggable Box -->
+                            <Border x:Name="DragBox" Style="{StaticResource Extension.DraggableBox}"
+                                    MouseLeftButtonDown="DragBox_MouseLeftButtonDown"
+                                    MouseMove="DragBox_MouseMove"
+                                    AllowDrop="True">
+                                <Border.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform ScaleX="1" ScaleY="1"/>
+                                        <TranslateTransform X="0" Y="0"/>
+                                    </TransformGroup>
+                                </Border.RenderTransform>
+
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <!-- SwiftGrab Vector Logo in Glow Circle -->
+                                        <Grid HorizontalAlignment="Center" Width="64" Height="64" Margin="0,0,0,6">
+                                            <Ellipse Width="64" Height="64" StrokeThickness="2" Fill="#12FFFFFF">
+                                                <Ellipse.Stroke>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                        <GradientStop Color="#FF00FFFF" Offset="0"/>
+                                                        <GradientStop Color="#FFFF8800" Offset="0.5"/>
+                                                        <GradientStop Color="#FF8B5CF6" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Ellipse.Stroke>
+                                                <Ellipse.Effect>
+                                                    <DropShadowEffect Color="#00FFFF" BlurRadius="14" ShadowDepth="0" Opacity="0.6"/>
+                                                </Ellipse.Effect>
+                                            </Ellipse>
+                                            <!-- Vector Lightning Logo -->
+                                            <Canvas Width="30" Height="30" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Path Fill="#FF00FFFF" Data="M16.5,1 L7,16 L13,16 L10,29 L23,13 L16.5,13 L19.5,1 Z">
+                                                    <Path.Effect>
+                                                        <DropShadowEffect Color="#00FFFF" BlurRadius="5" ShadowDepth="0" Opacity="0.8"/>
+                                                    </Path.Effect>
+                                                </Path>
+                                                <Path Stroke="#FFFF8800" StrokeThickness="1.5" Data="M2,8 L5.5,8" Opacity="0.9"/>
+                                                <Path Stroke="#FFFF8800" StrokeThickness="1.5" Data="M1,14 L5,14" Opacity="0.7"/>
+                                                <Path Stroke="#FF8B5CF6" StrokeThickness="1.2" Data="M25,8 L28,8" Opacity="0.6"/>
+                                                <Path Stroke="#FF8B5CF6" StrokeThickness="1.2" Data="M24,14 L27.5,14" Opacity="0.5"/>
+                                            </Canvas>
+                                        </Grid>
+                                        <!-- Brand Name -->
+                                        <TextBlock HorizontalAlignment="Center" FontWeight="Bold" FontSize="16" Margin="0,2,0,0">
+                                            <Run Text="Swift" Foreground="#FF00FFFF"/><Run Text="Grab" Foreground="#FFFF8800"/>
+                                        </TextBlock>
+                                        <TextBlock Text="Browser Extension" FontSize="11" 
+                                                   Foreground="#FF00D4AA" HorizontalAlignment="Center" Margin="0,1,0,0"/>
+
+                                        <!-- Drag Handle Badge -->
+                                        <Border CornerRadius="12" Padding="10,4" Margin="0,10,0,0"
+                                                HorizontalAlignment="Center">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#2200FFFF" Offset="0"/>
+                                                    <GradientStop Color="#228B5CF6" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                            <Border.BorderBrush>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#4400FFFF" Offset="0"/>
+                                                    <GradientStop Color="#448B5CF6" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.BorderBrush>
+                                            <Border.BorderThickness>
+                                                <Thickness>0.8</Thickness>
+                                            </Border.BorderThickness>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE7C9;" FontFamily="Segoe MDL2 Assets" FontSize="11" 
+                                                           Foreground="#FF00FFFF" VerticalAlignment="Center"/>
+                                                <TextBlock Text=" Drag to install" FontSize="10" Foreground="#FFCCCCEE"
+                                                           VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <!-- Instructions -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
+                                <TextBlock Text="📦" FontSize="20" Margin="0,0,10,0"/>
+                                <TextBlock Text="Drag &amp; Drop Installation" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+                            </StackPanel>
+
+                            <!-- Step 1 -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Style="{StaticResource Extension.StepNumber}">
+                                    <TextBlock Text="1" Foreground="#FF0D0D15" FontWeight="Bold" 
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Open your browser's extension page" Foreground="#FFDDDDEE" 
+                                           VerticalAlignment="Center" FontSize="13"/>
+                            </StackPanel>
+
+                            <!-- Step 2 -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Style="{StaticResource Extension.StepNumber}">
+                                    <TextBlock Text="2" Foreground="#FF0D0D15" FontWeight="Bold" 
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Enable 'Developer Mode'" Foreground="#FFDDDDEE" 
+                                           VerticalAlignment="Center" FontSize="13"/>
+                            </StackPanel>
+
+                            <!-- Step 3 -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Style="{StaticResource Extension.StepNumber}">
+                                    <TextBlock Text="3" Foreground="#FF0D0D15" FontWeight="Bold" 
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="Drag the extension box onto the browser page" Foreground="#FFDDDDEE" 
+                                           VerticalAlignment="Center" FontSize="13"/>
+                            </StackPanel>
+
+                            <!-- Alternative -->
+                            <Border Background="#FF252540" CornerRadius="10" Padding="15,10" Margin="0,10,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="💡" FontSize="14" Margin="0,0,10,0"/>
+                                    <TextBlock Foreground="#FFAAAACC" FontSize="12" TextWrapping="Wrap">
+                                        <Run Text="Alternative:"/>
+                                        <Run Text=" Click 'Load unpacked' and select the extension folder" Foreground="#FF00D4AA"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Open Folder Button -->
+                            <Button Content="📂 Open Extension Folder" Click="OpenExtensionFolder_Click"
+                                    Margin="0,15,0,0" HorizontalAlignment="Left"
+                                    Background="#FF252540" Foreground="White" BorderThickness="0"
+                                    Padding="15,10" Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="{TemplateBinding Background}" 
+                                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#FF353550"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Individual Browser Cards -->
+                 <TextBlock Text="Install by browser" FontSize="16" FontWeight="SemiBold" 
+                           Foreground="White" Margin="0,10,0,15"/>
+
+                <ItemsControl x:Name="BrowserCardsPanel">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Extension.BrowserCard}" 
+                                    MouseEnter="BrowserCard_MouseEnter" MouseLeave="BrowserCard_MouseLeave"
+                                    Tag="{Binding}">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock Text="{Binding IconEmoji}" FontSize="36" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="White" HorizontalAlignment="Center" Margin="0,8,0,0"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+                                        
+                                        <!-- Install Status -->
+                                         <Border Background="#FF00D4AA" CornerRadius="8" Padding="8,3" Margin="0,8,0,0">
+                                             <Border.Style>
+                                                 <Style TargetType="Border">
+                                                     <Setter Property="Visibility" Value="Collapsed"/>
+                                                     <Style.Triggers>
+                                                         <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                                             <Setter Property="Visibility" Value="Visible"/>
+                                                         </DataTrigger>
+                                                     </Style.Triggers>
+                                                 </Style>
+                                             </Border.Style>
+                                             <TextBlock Text="Detected" FontSize="10" Foreground="#FF0D0D15"/>
+                                         </Border>
+
+                                        <Button Content="Open" Click="OpenBrowser_Click" Tag="{Binding}"
+                                                Margin="0,8,0,0" FontSize="11" Padding="12,5"
+                                                Background="#FF00D4AA" Foreground="#FF0D0D15" 
+                                                BorderThickness="0" Cursor="Hand">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Bd" Background="{TemplateBinding Background}" 
+                                                            CornerRadius="10" Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="#FF00E8BB"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Instructions Panel -->
+                <Border Style="{StaticResource Extension.InstructionCard}" Margin="0,20,0,0">
+                    <StackPanel>
+                         <TextBlock Text="Installation instructions" FontSize="15" FontWeight="SemiBold" 
+                                   Foreground="White" Margin="0,0,0,15"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Chrome/Edge Instructions -->
+                            <StackPanel Grid.Column="0" Margin="0,0,15,0">
+                                <TextBlock Text="Chrome / Edge / Brave" Foreground="#FF00D4AA" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                <TextBlock Foreground="#FFAAAACC" FontSize="12" TextWrapping="Wrap" LineHeight="22">
+                                    <Run Text="1. Open "/>
+                                    <Run Text="chrome://extensions" Foreground="#FF8B5CF6"/>
+                                    <LineBreak/>
+                                    <Run Text="2. Enable "/>
+                                    <Run Text="Developer mode" Foreground="#FFFF9F43"/>
+                                    <Run Text=" (top right)"/>
+                                    <LineBreak/>
+                                    <Run Text="3. Drag extension folder OR click "/>
+                                    <Run Text="Load unpacked" Foreground="#FF00D4AA"/>
+                                </TextBlock>
+                            </StackPanel>
+
+                            <!-- Firefox Instructions -->
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Firefox" Foreground="#FFFF7139" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                <TextBlock Foreground="#FFAAAACC" FontSize="12" TextWrapping="Wrap" LineHeight="22">
+                                    <Run Text="1. Open "/>
+                                    <Run Text="about:debugging" Foreground="#FF8B5CF6"/>
+                                    <LineBreak/>
+                                    <Run Text="2. Click "/>
+                                    <Run Text="This Firefox" Foreground="#FFFF9F43"/>
+                                    <LineBreak/>
+                                    <Run Text="3. Click "/>
+                                    <Run Text="Load Temporary Add-on" Foreground="#FF00D4AA"/>
+                                    <LineBreak/>
+                                    <Run Text="4. Select manifest.json file"/>
+                                </TextBlock>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <Border Grid.Row="2" Background="#FF151520" Padding="20,15">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="ProgressText" Text="" Foreground="#FFAAAACC" FontSize="12" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="📦 Create Package" Click="CreatePackage_Click" Margin="0,0,10,0"
+                            Background="#FF252540" Foreground="White" BorderThickness="0"
+                            Padding="15,10" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{TemplateBinding Background}" 
+                                        CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#FF353550"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                    <Button Content="Close" Click="Close_Click" IsCancel="True"
+                            Background="#FF353550" Foreground="White" BorderThickness="0"
+                            Padding="20,10" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{TemplateBinding Background}" 
+                                        CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Background" Value="#FF454560"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</mah:MetroWindow>

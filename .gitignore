@@ -1,0 +1,70 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+*.binlog
+*.diagsession
+/.worktrees/
+/.superpowers/
+
+# NOTE: build/ is deliberately NOT ignored.
+# It holds hand-authored installer + packaging scripts (Build-MSIX.ps1,
+# Build-Installer.ps1, SwiftGrab.iss, manifest.json). Ignoring it would
+# discard the installer configuration.
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# WPF temporary project artifacts (generated mid-build, must never be committed)
+*_wpftmp.csproj
+*_wpftmp.csproj.nuget.g.props
+
+# Separate Android product surface, versioned on its own
+/SmartReelStudio/
+
+# Rust engine build output (swiftgrab_engine/.gitignore also covers this)
+target/
+
+# Windows device backups
+*_BACKUP_*
+*_BACKUP
+*.lacc
+*.opendb
+*.VC.db
+
+# NuGet
+*.nupkg
+
+# OS / editor cruft
+nul
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*~
+
+# Private files and local runtime data
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+*.key
+*.snk
+*.cer
+*.log
+*.db
+*.sqlite*
+*.dmp
+*.exe
+*.dll
+*.zip
+*.msix
+cookies*.txt
+**/developer-photo.*
+/docs/superpowers/

@@ -1,0 +1,157 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- REFERENCE: ConsolidatedTheme.xaml provides base Theme.* resources. 
+         This file provides app-specific extensions and branding overrides. -->
+
+    <!-- Dark Theme Color Palette (App-Specific Variants) -->
+    <Color x:Key="BackgroundDarkColor">#FF050508</Color>
+    <Color x:Key="BackgroundMediumColor">#FF0A0A12</Color>
+    <Color x:Key="BackgroundLightColor">#FF101018</Color>
+    <Color x:Key="BackgroundCardColor">#FF151520</Color>
+    <Color x:Key="BorderColorValue">#FF1E1E30</Color>
+    <Color x:Key="TextPrimaryColor">#FFFFFFFF</Color>
+    <Color x:Key="TextSecondaryColor">#BBFFFFFF</Color>
+    <Color x:Key="TextMutedColor">#66FFFFFF</Color>
+
+    <!-- Brushes (Reference ConsolidatedTheme Theme.* resources for consistency) -->
+    <SolidColorBrush x:Key="BackgroundDark" Color="{DynamicResource Theme.Surface.Primary}"/>
+    <SolidColorBrush x:Key="BackgroundMedium" Color="{DynamicResource Theme.Surface.Secondary}"/>
+    <SolidColorBrush x:Key="BackgroundLight" Color="{DynamicResource Theme.Surface.Tertiary}"/>
+    <SolidColorBrush x:Key="BackgroundCard" Color="{DynamicResource Theme.Surface.Secondary}"/>
+    <SolidColorBrush x:Key="BorderColor" Color="#FF1E1E30"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="{DynamicResource Theme.Brush.Text.Primary}"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="{DynamicResource Theme.Brush.Text.Secondary}"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#66FFFFFF"/>
+
+    <!-- Acrylic Design Tokens (dark) - Reference ConsolidatedTheme -->
+    <Color x:Key="AcrylicTintColor">#FF090B12</Color>
+    <Color x:Key="AcrylicFallbackColor">#EE10131C</Color>
+    <Color x:Key="AcrylicCardFallbackColor">#DD151A24</Color>
+    <Color x:Key="AcrylicStrokeColor">#55FFFFFF</Color>
+    <Color x:Key="AcrylicDividerColor">#22FFFFFF</Color>
+
+    <SolidColorBrush x:Key="AcrylicWindowBackground" Color="{DynamicResource Theme.Window.Background}"/>
+    <SolidColorBrush x:Key="AcrylicCardBackground" Color="#DD151A24"/>
+    <SolidColorBrush x:Key="AcrylicTintBrush" Color="#FF090B12"/>
+    <SolidColorBrush x:Key="AcrylicStrokeBrush" Color="#55FFFFFF"/>
+    <SolidColorBrush x:Key="AcrylicDividerBrush" Color="#22FFFFFF"/>
+
+    <!-- Theme capability flags and animation-safe values -->
+    <sys:Boolean x:Key="ThemeSupportsAcrylic">True</sys:Boolean>
+    <sys:Double x:Key="AnimationOpacityNormal">1.0</sys:Double>
+    <sys:Double x:Key="AnimationOpacitySubtle">0.85</sys:Double>
+    <sys:Double x:Key="AnimationScaleNormal">1.0</sys:Double>
+    <sys:Double x:Key="AnimationScaleHover">1.08</sys:Double>
+
+    <!-- Accent Colors (Reference ConsolidatedTheme) -->
+    <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource Theme.Accent.Cyan}"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF00E8BB"/>
+    <SolidColorBrush x:Key="PurpleAccent" Color="{DynamicResource Theme.Accent.Purple}"/>
+    <SolidColorBrush x:Key="OrangeAccent" Color="{DynamicResource Theme.Accent.Orange}"/>
+    <SolidColorBrush x:Key="RedAccent" Color="#FFFF6B6B"/>
+    <SolidColorBrush x:Key="GreenAccent" Color="{DynamicResource Theme.Accent.Cyan}"/>
+    <SolidColorBrush x:Key="BlueAccent" Color="{DynamicResource Theme.Accent.Blue}"/>
+    <SolidColorBrush x:Key="PinkAccent" Color="#FFEC4899"/>
+
+    <!-- Selection Colors -->
+    <SolidColorBrush x:Key="SelectionBackground" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="SelectionForeground" Color="#FF050508"/>
+    <SolidColorBrush x:Key="HoverBackground" Color="#FF151520"/>
+
+    <!-- Input Controls -->
+    <SolidColorBrush x:Key="InputBackground" Color="#FF101018"/>
+    <SolidColorBrush x:Key="InputBorder" Color="#FF3D3D5C"/>
+    <SolidColorBrush x:Key="InputForeground" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="InputPlaceholder" Color="#66FFFFFF"/>
+
+    <!-- Scrollbar Colors -->
+    <SolidColorBrush x:Key="ScrollbarTrack" Color="#FF101018"/>
+    <SolidColorBrush x:Key="ScrollbarThumb" Color="#FF3D3D5C"/>
+    <SolidColorBrush x:Key="ScrollbarThumbHover" Color="#FF4D4D6C"/>
+
+    <!-- DataGrid Styles -->
+    <SolidColorBrush x:Key="DataGridBackground" Color="{StaticResource BackgroundDarkColor}"/>
+    <SolidColorBrush x:Key="DataGridAlternateRow" Color="#FF141420"/>
+    <SolidColorBrush x:Key="DataGridGridLines" Color="#FF151520"/>
+    <SolidColorBrush x:Key="DataGridHeader" Color="{StaticResource BackgroundMediumColor}"/>
+
+    <!-- Window Chrome -->
+    <SolidColorBrush x:Key="WindowBackground" Color="{StaticResource BackgroundDarkColor}"/>
+    <SolidColorBrush x:Key="WindowBorder" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="TitleBarBackground" Color="{StaticResource BackgroundMediumColor}"/>
+    <SolidColorBrush x:Key="TitleBarForeground" Color="{StaticResource TextPrimaryColor}"/>
+
+    <!-- Sidebar -->
+    <SolidColorBrush x:Key="SidebarBackground" Color="{StaticResource BackgroundMediumColor}"/>
+    <SolidColorBrush x:Key="SidebarItemHover" Color="#FF101018"/>
+    <SolidColorBrush x:Key="SidebarItemSelected" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="SidebarItemSelectedText" Color="#FF050508"/>
+
+    <!-- Toolbar -->
+    <SolidColorBrush x:Key="ToolbarBackground" Color="{StaticResource BackgroundMediumColor}"/>
+    <SolidColorBrush x:Key="ToolbarButtonHover" Color="#FF151520"/>
+    <SolidColorBrush x:Key="ToolbarSeparator" Color="{StaticResource BorderColorValue}"/>
+
+    <!-- Menu -->
+    <SolidColorBrush x:Key="MenuBackground" Color="{StaticResource BackgroundMediumColor}"/>
+    <SolidColorBrush x:Key="MenuForeground" Color="{StaticResource TextPrimaryColor}"/>
+    <SolidColorBrush x:Key="MenuItemHover" Color="#FF151520"/>
+
+    <!-- Status Bar -->
+    <SolidColorBrush x:Key="StatusBarBackground" Color="{StaticResource BackgroundMediumColor}"/>
+    <SolidColorBrush x:Key="StatusBarForeground" Color="{StaticResource TextSecondaryColor}"/>
+
+    <!-- Progress Bar -->
+    <SolidColorBrush x:Key="ProgressBackground" Color="#FF151520"/>
+    <SolidColorBrush x:Key="ProgressForeground" Color="#FF00FFFF"/>
+
+    <!-- Modern Title Bar (Windows 11 style) -->
+    <SolidColorBrush x:Key="TitleBarSearchBackground" Color="#FF101018"/>
+    <SolidColorBrush x:Key="TitleBarSearchBorder" Color="#FF3D3D5C"/>
+    <SolidColorBrush x:Key="TitleBarSearchForeground" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="TitleBarSearchPlaceholder" Color="#66FFFFFF"/>
+    <SolidColorBrush x:Key="TitleBarAccentStrip" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="TitleBarBrandingForeground" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="TitleBarSubtleForeground" Color="#BBFFFFFF"/>
+    <SolidColorBrush x:Key="TitleBarButtonHover" Color="#FF151520"/>
+    <SolidColorBrush x:Key="TitleBarButtonPressed" Color="#FF101018"/>
+
+
+    <!-- Enhanced Title Bar Branding -->
+    <SolidColorBrush x:Key="TitleBarLogoBorder" Color="#8800FFFF"/>
+    <SolidColorBrush x:Key="TitleBarLogoGlow" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="TitleBarBrandPrimary" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="TitleBarBrandSecondary" Color="#FFFF8800"/>
+    <SolidColorBrush x:Key="TitleBarTagline" Color="#88FFFFFF"/>
+    <SolidColorBrush x:Key="TitleBarDivider" Color="#3300FFFF"/>
+    <SolidColorBrush x:Key="TitleBarBadgeBg" Color="#1A00FFFF"/>
+    <SolidColorBrush x:Key="TitleBarBadgeBorder" Color="#4400FFFF"/>
+    <SolidColorBrush x:Key="TitleBarBadgeText" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="TitleBarSearchGlow" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="TitleBarIconDefault" Color="#99FFFFFF"/>
+    <SolidColorBrush x:Key="TitleBarIconHover" Color="#FF00FFFF"/>
+
+    <!-- Extension Drag-Drop Enhanced -->
+    <SolidColorBrush x:Key="ExtDragGlowColor" Color="#FF00D4AA"/>
+    <SolidColorBrush x:Key="ExtDragBorderStart" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="ExtDragBorderEnd" Color="#FF8B5CF6"/>
+    <SolidColorBrush x:Key="ExtDragBgStart" Color="#FF0E0E1E"/>
+    <SolidColorBrush x:Key="ExtDragBgEnd" Color="#FF1A1A35"/>
+    <SolidColorBrush x:Key="ExtDragBadge" Color="#22FFFFFF"/>
+    <SolidColorBrush x:Key="ExtDragBadgeText" Color="#FFCCCCEE"/>
+
+    <!-- ═══ BRANDED DIALOG TITLE BAR ═══ -->
+    <SolidColorBrush x:Key="DialogGlowBrush" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="DialogBorderBrush" Color="#8800FFFF"/>
+    <SolidColorBrush x:Key="DialogTitleBarBg" Color="#FF080810"/>
+    <SolidColorBrush x:Key="DialogHeaderAccent" Color="#FF00FFFF"/>
+    <SolidColorBrush x:Key="DialogHeaderSecondary" Color="#FFFF8800"/>
+    <SolidColorBrush x:Key="DialogHeaderSubtext" Color="#88FFFFFF"/>
+    <SolidColorBrush x:Key="DialogContentBg" Color="#FF12121A"/>
+    <SolidColorBrush x:Key="DialogLabelFg" Color="#FFAAAACC"/>
+    <Color x:Key="DialogGlowColor">#FF00FFFF</Color>
+    <Color x:Key="DialogGlowSecondaryColor">#FF8B5CF6</Color>
+
+</ResourceDictionary>

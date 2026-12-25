@@ -1,0 +1,52 @@
+{
+  "name": "SwiftGrab",
+  "description": "Fast download accelerator & video downloader - Capture downloads and videos from any website",
+  "version": "4.6",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvJBdnwZSMA2gGD2rpY2fDatYslYx0jhXxvRoj4cY4QYE2UbjM3XLtKHvqbqKdiS5rCUTUvL5OkkTRBH+VnFVCmn0DOZFuUqdlcJfeSXSuHFngbM0fv/1VpifRJP2mhT11X/bWwz5HtyIp81GmhxdQvdS1DynY3A98QGXuTjKbePoeza9d0615r/dWby94TQRUtdkl1ryqktr9fl3ZaKxYiX83BaDyKf1ahz0oJgLCeenprrQY7w7JCFB6fPneWN66QjJ+pOFVCFR7q8YhEt4OINWF+EkdVCxWZgPdE8715Pvx3niDrl181S0Pg+8X4+HrmiB6rd5oZjW+Dtv0FeFwwIDAQAB",
+  "manifest_version": 3,
+  "permissions": [
+    "downloads",
+    "webRequest",
+    "contextMenus",
+    "tabs",
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "http://127.0.0.1:19615/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "SwiftGrab - Download Manager"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/content.js"],
+      "css": ["content/content.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/*", "content/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

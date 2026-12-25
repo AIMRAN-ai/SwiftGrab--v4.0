@@ -1,0 +1,179 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <!--
+        Cinematic button style:
+        - depth via gradient + drop shadow
+        - hover lift + glow sweep
+        - press compress
+
+        Note: WPF is 2.5D. True 3D requires Viewport3D or a GPU shader pipeline.
+    -->
+
+    <Color x:Key="Cinematic.Button.BaseColor">#FF1D1F2A</Color>
+    <Color x:Key="Cinematic.Button.TopColor">#FF2B2E3E</Color>
+    <Color x:Key="Cinematic.Button.AccentColor">#FF48C9FF</Color>
+
+    <SolidColorBrush x:Key="Cinematic.Button.Foreground" Color="#FFF3F6FF" />
+
+    <LinearGradientBrush x:Key="Cinematic.Button.Background" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource Cinematic.Button.TopColor}" Offset="0" />
+        <GradientStop Color="{StaticResource Cinematic.Button.BaseColor}" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="Cinematic.Button.HoverOverlay" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00FFFFFF" Offset="0" />
+        <GradientStop Color="#55FFFFFF" Offset="0.45" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+    </LinearGradientBrush>
+
+    <Style x:Key="CinematicButton" TargetType="{x:Type Button}">
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="Foreground" Value="{StaticResource Cinematic.Button.Foreground}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="18,10" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="#33000000" />
+        <Setter Property="Background" Value="{StaticResource Cinematic.Button.Background}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="ShadowHost" CornerRadius="12">
+                        <Border.Effect>
+                            <DropShadowEffect x:Name="Shadow"
+                                              Color="#AA000000"
+                                              BlurRadius="18"
+                                              ShadowDepth="8"
+                                              Opacity="0.55" />
+                        </Border.Effect>
+
+                        <Border x:Name="RootBorder"
+                                CornerRadius="12"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+
+                            <Grid>
+                                <Grid.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" />
+                                        <TranslateTransform x:Name="Lift" Y="0" />
+                                    </TransformGroup>
+                                </Grid.RenderTransform>
+
+                                <Border CornerRadius="12" Margin="1" BorderThickness="1" BorderBrush="#22FFFFFF" />
+
+                                <Rectangle x:Name="Sweep"
+                                           Opacity="0"
+                                           RadiusX="12"
+                                           RadiusY="12"
+                                           Fill="{StaticResource Cinematic.Button.HoverOverlay}">
+                                    <Rectangle.RenderTransform>
+                                        <TranslateTransform x:Name="SweepTransform" X="-220" />
+                                    </Rectangle.RenderTransform>
+                                </Rectangle>
+
+                                <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  RecognizesAccessKey="True" />
+                            </Grid>
+                        </Border>
+                    </Border>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <!-- Lift -->
+                                        <DoubleAnimation Storyboard.TargetName="Lift"
+                                                         Storyboard.TargetProperty="Y"
+                                                         To="-3"
+                                                         Duration="0:0:0.16" />
+
+                                        <!-- Subtle scale -->
+                                        <DoubleAnimation Storyboard.TargetName="Scale"
+                                                         Storyboard.TargetProperty="ScaleX"
+                                                         To="1.02"
+                                                         Duration="0:0:0.16" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale"
+                                                         Storyboard.TargetProperty="ScaleY"
+                                                         To="1.02"
+                                                         Duration="0:0:0.16" />
+
+                                        <!-- Shadow punch -->
+                                        <DoubleAnimation Storyboard.TargetName="Shadow"
+                                                         Storyboard.TargetProperty="BlurRadius"
+                                                         To="26"
+                                                         Duration="0:0:0.16" />
+                                        <DoubleAnimation Storyboard.TargetName="Shadow"
+                                                         Storyboard.TargetProperty="ShadowDepth"
+                                                         To="12"
+                                                         Duration="0:0:0.16" />
+
+                                        <!-- Sweep overlay -->
+                                        <DoubleAnimation Storyboard.TargetName="Sweep" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.08" />
+                                        <DoubleAnimation Storyboard.TargetName="SweepTransform" Storyboard.TargetProperty="X" From="-220" To="220" Duration="0:0:0.55" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.18" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18" />
+                                        <DoubleAnimation Storyboard.TargetName="Shadow" Storyboard.TargetProperty="BlurRadius" To="18" Duration="0:0:0.18" />
+                                        <DoubleAnimation Storyboard.TargetName="Shadow" Storyboard.TargetProperty="ShadowDepth" To="8" Duration="0:0:0.18" />
+                                        <DoubleAnimation Storyboard.TargetName="Sweep" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.10" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+
+                        <Trigger Property="IsPressed" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.06" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.98" Duration="0:0:0.06" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.98" Duration="0:0:0.06" />
+                                        <DoubleAnimation Storyboard.TargetName="Shadow" Storyboard.TargetProperty="BlurRadius" To="14" Duration="0:0:0.06" />
+                                        <DoubleAnimation Storyboard.TargetName="Shadow" Storyboard.TargetProperty="ShadowDepth" To="4" Duration="0:0:0.06" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.10" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.10" />
+                                        <DoubleAnimation Storyboard.TargetName="Shadow" Storyboard.TargetProperty="BlurRadius" To="18" Duration="0:0:0.10" />
+                                        <DoubleAnimation Storyboard.TargetName="Shadow" Storyboard.TargetProperty="ShadowDepth" To="8" Duration="0:0:0.10" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Helps designer load the dictionary even if no controls reference the main style yet. -->
+    <Style x:Key="CinematicButton.DesignStub" TargetType="{x:Type Button}" />
+</ResourceDictionary>
