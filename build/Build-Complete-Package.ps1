@@ -99,7 +99,7 @@ Copy-Item "$PSScriptRoot/START-HERE.txt" $package
 $extensionVersion = (Get-Content "$extension/manifest.json" -Raw | ConvertFrom-Json).version
 $extensionZip = Join-Path $artifacts "SwiftGrab-Extension-$extensionVersion.zip"
 Compress-Archive "$extension/*" $extensionZip -Force
-$zip = Join-Path $artifacts "$name.zip"
+$zip = Join-Path $artifacts "$name-portable.zip"
 Compress-Archive $package $zip -Force
 $results = @($zip, $extensionZip)
 

@@ -1183,7 +1183,7 @@ x:Class="SwiftGrab.Views.MainWindow"
                 <Border Grid.Column="3" CornerRadius="{DynamicResource MD3.CornerRadius.Small}" Padding="10,4" Margin="8,0"
                         BorderThickness="1" BorderBrush="{DynamicResource MD3.Accent.Teal.Brush}" Background="{DynamicResource MD3.Dark.SurfaceVariant.Brush}">
                     <TextBlock Foreground="{DynamicResource MD3.Dark.OnSurfaceVariant.Brush}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center">
-                        <Run Text="SwiftGrab"/><Run Text=" v2.0" Foreground="{DynamicResource MD3.Accent.Teal.Brush}"/>
+                        <Run Text="SwiftGrab"/><Run Text=" v4.0" Foreground="{DynamicResource MD3.Accent.Teal.Brush}"/>
                     </TextBlock>
                 </Border>
             </Grid>

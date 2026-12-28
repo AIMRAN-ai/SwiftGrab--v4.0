@@ -1,9 +1,12 @@
 # Tests SwiftGrab on Windows and builds the complete package.
 # The finished files are under "Artifacts" at the bottom of each run.
+# A version tag such as v4.0.0 also publishes them as a release.
 name: Windows build
 
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
     paths-ignore: ['**/*.md', 'swiftgrab_engine/**']
   workflow_dispatch:
 
@@ -23,6 +26,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          $version = ([xml](Get-Content SwiftGrab.csproj -Raw)).SelectSingleNode('//Version').InnerText
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "SwiftGrab.csproj has version $version" }
 
       - name: Extension tests
         run: node --test SwiftGrab.Tests/extension.test.cjs
@@ -56,25 +65,52 @@ jobs:
           Invoke-Program "$folder\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES'
           if (Test-Path $key) { throw 'The browser registration was left behind' }
 
+      - name: Unpack the portable ZIP and check every window
+        run: |
+          Expand-Archive (Get-Item artifacts\*-portable.zip).FullName "$env:RUNNER_TEMP\portable"
+          $folder = (Get-ChildItem "$env:RUNNER_TEMP\portable" -Directory).FullName
+          foreach ($file in 'tools\yt-dlp.exe', 'tools\ffmpeg.exe', 'tools\aria2c.exe', 'tools\deno.exe', 'BrowserExtension\manifest.json') {
+            if (!(Test-Path "$folder\$file")) { throw "Missing $file" }
+          }
+          $process = Start-Process "$folder\SwiftGrab.exe" '--check-ui' -Wait -PassThru
+          if ($process.ExitCode) { throw "The portable version ended with $($process.ExitCode)" }
+
+      - name: Collect the files
+        run: |
+          New-Item release -ItemType Directory | Out-Null
+          Copy-Item artifacts\*.zip, artifacts\installer\*.exe release
+          Get-ChildItem release | ForEach-Object { "$((Get-FileHash $_).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
+          Move-Item SHA256SUMS.txt release
+          Get-Content release\SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SwiftGrab
+          path: release/
+          compression-level: 0
+
       - name: Real YouTube download (information only, YouTube blocks many servers)
         continue-on-error: true
         env:
           SWIFTGRAB_VIDEO_CHECK: '1'
         run: dotnet test SwiftGrab.Tests\SwiftGrab.Tests.csproj -c Release --no-build --filter "Category=Live" --logger "console;verbosity=normal"
 
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: SwiftGrab-installer
-          path: artifacts/installer/*.exe
-          compression-level: 0
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: SwiftGrab-portable-with-extension
-          path: artifacts/package/
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: SwiftGrab-extension
-          path: BrowserExtension/
+          name: SwiftGrab
+          path: release
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd release && sha256sum --check SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --latest \
+            --title "SwiftGrab ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE-NOTES.md

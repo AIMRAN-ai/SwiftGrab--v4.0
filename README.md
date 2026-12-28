@@ -6,7 +6,7 @@ SwiftGrab brings direct downloads, video links and torrents into one Windows des
 
 ## Install
 
-Run the installer or unpack the complete package. Both contain SwiftGrab, yt-dlp, FFmpeg, aria2, Deno and the browser extension. Get them from the newest **Windows build** run on the Actions page, or [build them](docs/RELEASE.md#build-the-complete-package). Then load the extension as described in its [short guide](BrowserExtension/README.md).
+Download the installer (`SwiftGrabSetup-...exe`) or the portable ZIP from the [latest release](https://github.com/AIMRAN-ai/SwiftGrab--v4.0/releases/latest). Both contain SwiftGrab, yt-dlp, FFmpeg, aria2, Deno and the browser extension. You can also [build them](docs/RELEASE.md#build-the-complete-package). Then load the extension as described in its [short guide](BrowserExtension/README.md).
 
 ## Run from source
 
