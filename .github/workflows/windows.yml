@@ -79,8 +79,8 @@ jobs:
         run: |
           New-Item release -ItemType Directory | Out-Null
           Copy-Item artifacts\*.zip, artifacts\installer\*.exe release
-          Get-ChildItem release | ForEach-Object { "$((Get-FileHash $_).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
-          Move-Item SHA256SUMS.txt release
+          $sums = Get-ChildItem release | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)`n" }
+          [IO.File]::WriteAllText("$PWD\release\SHA256SUMS.txt", -join $sums)
           Get-Content release\SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
