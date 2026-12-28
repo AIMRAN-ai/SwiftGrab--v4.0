@@ -101,7 +101,10 @@ public class YtDlpService
 
     // ---------------------------------------------------------------- settings
 
-    private AppSettings Settings => SettingsService.CurrentSettings;
+    /// <summary>Replaces the saved settings in tests.</summary>
+    internal AppSettings? SettingsOverride { get; init; }
+
+    private AppSettings Settings => SettingsOverride ?? SettingsService.CurrentSettings;
 
     private int GetDownloadTimeoutSeconds() => Settings.VideoDownloadTimeoutSeconds;
 
