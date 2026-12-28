@@ -3,7 +3,6 @@ using SwiftGrab.Models;
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Security.Principal;
 using System.Web;
 using System.Runtime.Versioning;
 
@@ -16,23 +15,8 @@ namespace SwiftGrab.Services
     public class ProtocolHandler
     {
         public const string ProtocolName = "swiftgrab";
+        private const string ClassesKey = @"Software\Classes\" + ProtocolName;
         public const string ProtocolDescription = "SwiftGrab Download Protocol";
-
-        /// <summary>
-        /// Checks if the swiftgrab:// protocol is registered.
-        /// </summary>
-        public static bool IsProtocolRegistered()
-        {
-            try
-            {
-                using var key = Registry.ClassesRoot.OpenSubKey(ProtocolName);
-                return key != null;
-            }
-            catch
-            {
-                return false;
-            }
-        }
 
         /// <summary>
         /// Registers the swiftgrab:// URL protocol handler.
@@ -51,8 +35,7 @@ namespace SwiftGrab.Services
 
             try
             {
-                // Requires admin rights to write to HKEY_CLASSES_ROOT
-                using var protocolKey = Registry.ClassesRoot.CreateSubKey(ProtocolName);
+                using var protocolKey = Registry.CurrentUser.CreateSubKey(ClassesKey);
                 if (protocolKey == null) return false;
 
                 protocolKey.SetValue("", $"URL:{ProtocolDescription}");
@@ -65,11 +48,6 @@ namespace SwiftGrab.Services
                 shellKey?.SetValue("", $"\"{executablePath}\" \"%1\"");
 
                 return true;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Need admin rights
-                return false;
             }
             catch
             {
@@ -84,54 +62,13 @@ namespace SwiftGrab.Services
         {
             try
             {
-                Registry.ClassesRoot.DeleteSubKeyTree(ProtocolName, false);
+                Registry.CurrentUser.DeleteSubKeyTree(ClassesKey, false);
                 return true;
             }
             catch
             {
                 return false;
             }
-        }
-
-        /// <summary>
-        /// Registers the protocol with elevated privileges if needed.
-        /// </summary>
-        public static bool RegisterProtocolElevated()
-        {
-            if (IsRunningAsAdmin())
-            {
-                return RegisterProtocol();
-            }
-
-            // Restart with admin rights
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = Process.GetCurrentProcess().MainModule?.FileName,
-                Arguments = "--register-protocol",
-                Verb = "runas",
-                UseShellExecute = true
-            };
-
-            try
-            {
-                var process = Process.Start(startInfo);
-                process?.WaitForExit();
-                return process?.ExitCode == 0;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// Checks if the current process is running as administrator.
-        /// </summary>
-        public static bool IsRunningAsAdmin()
-        {
-            using var identity = WindowsIdentity.GetCurrent();
-            var principal = new WindowsPrincipal(identity);
-            return principal.IsInRole(WindowsBuiltInRole.Administrator);
         }
 
         /// <summary>

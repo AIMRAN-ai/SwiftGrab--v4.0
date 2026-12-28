@@ -461,7 +461,6 @@ namespace SwiftGrab.Views
             try
             {
                 var extensionDir = BrowserIntegrationService.GetExtensionDirectory();
-                BrowserIntegrationService.ExportExtensionFiles(extensionDir);
                 
                 // Ask if user wants to open Chrome extensions page
                 var result = MessageBox.Show(
@@ -489,7 +488,6 @@ namespace SwiftGrab.Views
             try
             {
                 var extensionDir = BrowserIntegrationService.GetExtensionDirectory();
-                BrowserIntegrationService.ExportExtensionFiles(extensionDir);
                 
                 // Ask if user wants to open Edge extensions page
                 var result = MessageBox.Show(

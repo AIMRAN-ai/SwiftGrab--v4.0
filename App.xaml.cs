@@ -51,10 +51,17 @@ namespace SwiftGrab
                     new BrowserExtensionDialog().CheckCardAnimation();
                     window.ContentRendered += (_, _) => window.Close();
                 }
+                void Reveal() => window.RestoreFromTray();
                 if (!CheckUi && SettingsService.CurrentSettings.EnableBrowserIntegration)
                 {
                     var bridge = Services.GetRequiredService<NativeHostBridgeService>();
-                    bridge.Accept = job => Dispatcher.Invoke(() => window.IsVisible && window.IsEnabled && MainViewModel.AcceptBrowserJob(job),
+                    bridge.Accept = job => Dispatcher.Invoke(() =>
+                        {
+                            if (!MainViewModel.AcceptBrowserJob(job)) return false;
+                            // Show the download, but never pull focus from an open SwiftGrab dialog.
+                            if (window.OwnedWindows.Count == 0) Dispatcher.InvokeAsync(Reveal);
+                            return true;
+                        },
                         System.Windows.Threading.DispatcherPriority.Normal, CancellationToken.None, TimeSpan.FromSeconds(3));
                     bridge.Recent = () => Dispatcher.Invoke(() => new
                     {
@@ -68,18 +75,19 @@ namespace SwiftGrab
                     bridge.GetActiveDownloadCount = () => Services.GetRequiredService<DownloadManager>().ActiveDownloadCount;
                     bridge.GetCompletedDownloadCount = () => Dispatcher.Invoke(() =>
                         MainViewModel.Downloads.Count(d => d.Status == Models.DownloadStatus.Completed));
-                    void Reveal(object? sender, EventArgs args) => Dispatcher.InvokeAsync(() =>
-                    {
-                        window.Show();
-                        window.WindowState = WindowState.Normal;
-                        window.Activate();
-                    });
-                    bridge.OpenAppRequested += Reveal;
-                    bridge.OpenHistoryRequested += Reveal;
+                    bridge.OpenAppRequested += (_, _) => Dispatcher.InvokeAsync(Reveal);
+                    bridge.OpenHistoryRequested += (_, _) => Dispatcher.InvokeAsync(Reveal);
                     bridge.Start();
-                    if (!bridge.IsRunning) MainViewModel.Status = "Browser connection unavailable. Check port 19615 or close other SwiftGrab instances.";
+                    if (!bridge.IsRunning) MainViewModel.Status = "Browser connection unavailable. Check port 19615 or close the program that uses it.";
                 }
                 window.Show();
+                if (CheckUi) return;
+                SingleInstance.Activated = args => Dispatcher.InvokeAsync(() =>
+                {
+                    Reveal();
+                    foreach (var source in args) window.HandleActivation(source);
+                });
+                PrepareInBackground();
                 foreach (var source in e.Args)
                     window.HandleActivation(source);
             }
@@ -103,8 +111,23 @@ namespace SwiftGrab
             }
         }
 
+        /// <summary>Installs missing tools and repairs the browser connection without delaying the window.</summary>
+        private void PrepareInBackground() => Task.Run(async () =>
+        {
+            if (SettingsService.CurrentSettings.EnableBrowserIntegration) BrowserRegistration.Register();
+            try { Services.GetRequiredService<BrowserExtensionManagerService>().RefreshInstalledExtension(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Debug.WriteLine($"Extension refresh failed: {ex.Message}");
+            }
+            var missing = await Services.GetRequiredService<ToolsManager>().PrepareAllAsync();
+            if (missing.Count > 0)
+                MainViewModel.Status = $"Not installed: {string.Join(", ", missing)}. SwiftGrab tries again when they are needed.";
+        });
+
         protected override void OnExit(ExitEventArgs e)
         {
+            SingleInstance.Activated = null;
             if (Services is IAsyncDisposable container)
                 Task.Run(async () => await container.DisposeAsync()).GetAwaiter().GetResult();
             if (CheckUi)

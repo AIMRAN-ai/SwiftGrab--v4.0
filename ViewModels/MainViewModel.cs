@@ -265,17 +265,28 @@ namespace SwiftGrab.ViewModels
 
         internal bool AcceptBrowserJob(BrowserJob job)
         {
-            if (Downloads.Any(d => d.Model.Url == job.Url && _downloadManager.IsDownloadActive(d.Model))) return false;
+            // The browser may ask twice, for example after a slow start. The first request already does the work.
+            if (Downloads.FirstOrDefault(d => d.Model.Url == job.Url && _downloadManager.IsDownloadActive(d.Model)) is { } active)
+            {
+                SelectedItem = active;
+                return true;
+            }
             var folder = DefaultDownloadsFolder;
             System.IO.Directory.CreateDirectory(folder);
             var count = Downloads.Count;
             if (job.Kind == DownloadKind.Torrent) AddTorrentFile(job.Url, folder);
             else if (job.Kind == DownloadKind.Video)
             {
-                var item = _downloadManager.AddVideoDownloadFromUrl(job.Url, folder, job.Quality);
+                var item = _downloadManager.AddVideoDownloadFromUrl(job.Url, folder, job.Quality,
+                    job.MediaUrl, job.Referrer, job.Title);
                 Downloads.Insert(0, DownloadItemViewModel.Wrap(item));
             }
-            else AddDownloadFromUrl(job.Url, folder);
+            else
+            {
+                var item = _downloadManager.AddDownload(job.Url, folder, "General", job.Title ?? string.Empty, true,
+                    referrer: job.Referrer, userAgent: job.UserAgent);
+                Downloads.Insert(0, DownloadItemViewModel.Wrap(item));
+            }
             if (Downloads.Count == count) return false;
             SelectedItem = Downloads[0];
             return true;

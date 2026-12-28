@@ -142,6 +142,7 @@ namespace SwiftGrab.Services
                 FormatSelector = direct ? null : VideoQuality.ForFormat(selectedFormat, audioFormatId),
                 FormatSort = VideoQuality.Parse(selectedFormat.Height is { } height ? $"{height}p" : null).Sort,
                 AudioOnly = selectedFormat.IsAudioOnly,
+                AudioFormat = Path.GetExtension(savePath).Equals(".m4a", StringComparison.OrdinalIgnoreCase) ? "m4a" : "mp3",
                 ExpectAudio = !selectedFormat.IsVideoOnly || audioFormatId != null,
                 TotalBytes = selectedFormat.FileSize ?? 0
             };

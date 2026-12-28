@@ -200,7 +200,7 @@ namespace SwiftGrab.Views
             }
 
             // Update save path with video title
-            var safeTitle = MakeSafeFileName(_videoInfo.Title);
+            var safeTitle = FileNaming.MakeSafe(_videoInfo.Title);
             SavePath = Path.Combine(
                 Path.GetDirectoryName(SavePath) ?? SavePath,
                 $"{safeTitle}.mp4");
@@ -253,10 +253,7 @@ namespace SwiftGrab.Views
             }
 
             // Then add video-only formats that can be merged with audio
-            var videoOnly = _videoInfo.VideoOnlyFormats
-                .OrderByDescending(f => f.Height ?? 0)
-                .ThenByDescending(f => f.Bitrate ?? 0)
-                .Take(10);
+            var videoOnly = _videoInfo.VideoOnlyFormats;
 
             var bestAudio = _videoInfo.GetBestAudioFormat();
 
@@ -264,7 +261,12 @@ namespace SwiftGrab.Views
                 foreach (var format in videoOnly)
                     result.Add(new VideoFormatViewModel(format, true, bestAudio));
 
-            return new ObservableCollection<VideoFormatViewModel>(result.OrderByDescending(f => f.Height ?? 0));
+            return new ObservableCollection<VideoFormatViewModel>(result
+                .OrderByDescending(f => f.Height ?? 0)
+                .ThenByDescending(f => f.Format.Fps > 30)
+                // H.264 plays everywhere. VP9 and AV1 of the same size follow it.
+                .ThenByDescending(f => f.Format.VideoCodec?.StartsWith("avc", StringComparison.Ordinal) == true)
+                .ThenByDescending(f => f.Format.Bitrate ?? f.Format.VideoBitrate ?? 0));
         }
 
         private ObservableCollection<VideoFormatViewModel> GetVideoOnlyFormats()
@@ -444,13 +446,6 @@ namespace SwiftGrab.Views
                 >= 1_000 => $"{views / 1_000.0:F1}K views",
                 _ => $"{views} views"
             };
-        }
-
-        private static string MakeSafeFileName(string name)
-        {
-            var invalid = Path.GetInvalidFileNameChars();
-            var safeName = new string(name.Where(c => !invalid.Contains(c)).ToArray());
-            return safeName.Length > 100 ? safeName[..100] : safeName;
         }
 
         protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)

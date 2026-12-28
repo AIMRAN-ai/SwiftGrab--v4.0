@@ -877,6 +877,11 @@ namespace SwiftGrab.Views
         internal void HandleActivation(string source)
         {
             if (DataContext is not MainViewModel vm) return;
+            if (BrowserJob.TryParseProtocol(source, out var job))
+            {
+                vm.AcceptBrowserJob(job);
+                return;
+            }
             if (source.StartsWith("swiftgrab:", StringComparison.OrdinalIgnoreCase))
                 source = ProtocolHandler.ParseProtocolUrl(source)?.Url ?? string.Empty;
 

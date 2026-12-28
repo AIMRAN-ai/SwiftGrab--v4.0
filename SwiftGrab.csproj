@@ -13,6 +13,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**;.worktrees/**;.superpowers/**;artifacts/**;swiftgrab_engine/target/**;SwiftGrab.Tests/**</DefaultItemExcludes>
     <OutputPath Condition="'$(SelfContained)' == 'true'">bin\standalone\$(Configuration)\</OutputPath>
     <OutputType>WinExe</OutputType>
+    <StartupObject>SwiftGrab.Program</StartupObject>
     <AssemblyName>SwiftGrab</AssemblyName>
     <RootNamespace>SwiftGrab</RootNamespace>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>

@@ -1003,7 +1003,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
                     <StackPanel>
                         <TextBlock Text="Video Tools" Style="{StaticResource SectionHeader}"/>
-                        <TextBlock Text="SwiftGrab uses yt-dlp to read video metadata and FFmpeg to merge audio and video streams."
+                        <TextBlock Text="yt-dlp finds and downloads videos. FFmpeg joins picture and sound. SwiftGrab installs missing tools by itself."
                                    Style="{StaticResource SettingDescription}" TextWrapping="Wrap" Margin="0,0,0,12"/>
 
                         <Border Style="{StaticResource SettingCard}">
@@ -1041,8 +1041,28 @@
                             </Grid>
                         </Border>
 
+                        <Border Style="{StaticResource SettingCard}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="aria2 and Deno" Style="{StaticResource SettingLabel}"/>
+                                    <TextBlock Text="aria2 takes over file and torrent downloads that fail. Deno lets yt-dlp see every YouTube quality."
+                                               Style="{StaticResource SettingDescription}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="HelperStatusText" Text="Checking..." Style="{StaticResource SettingDescription}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    <TextBlock x:Name="HelperVersionText" Style="{StaticResource SettingDescription}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="Reinstall" Style="{StaticResource SecondaryButton}" Click="RepairHelpers_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
                         <TextBlock Text="Diagnostics" Style="{StaticResource SectionHeader}"/>
                         <StackPanel Orientation="Horizontal">
+                            <Button Content="Install missing tools" Style="{StaticResource SecondaryButton}" Click="InstallMissing_Click" Margin="0,0,10,0"/>
                             <Button Content="Refresh" Style="{StaticResource SecondaryButton}" Click="RefreshTools_Click" Margin="0,0,10,0"/>
                             <Button Content="Copy Report" Style="{StaticResource SecondaryButton}" Click="CopyDiagnostics_Click"/>
                         </StackPanel>

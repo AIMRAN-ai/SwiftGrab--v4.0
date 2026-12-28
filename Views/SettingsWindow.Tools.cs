@@ -96,6 +96,9 @@ public partial class SettingsWindow
             ? string.Empty
             : $"{report.FFmpegVersion} ({report.FFmpegSizeBytes:N0} bytes)";
 
+        HelperStatusText.Text = $"aria2: {DescribeStatus(report.Aria2Status)}\nDeno: {DescribeStatus(report.DenoStatus)}";
+        HelperVersionText.Text = string.Join("\n", new[] { report.Aria2Version, report.DenoVersion }.OfType<string>());
+
         ToolsActionText.Text = report.AllReady
             ? string.Empty
             : "One or more tools are unusable. Reinstall the affected tool, then press Refresh.";
@@ -153,6 +156,29 @@ public partial class SettingsWindow
         }
 
         await RefreshToolStatusAsync().ConfigureAwait(true);
+    }
+
+    private async void RepairHelpers_Click(object sender, RoutedEventArgs e)
+    {
+        ToolsActionText.Text = "Downloading aria2 and Deno...";
+        string result;
+        try
+        {
+            await Tools.ReinstallHelpersAsync().ConfigureAwait(true);
+            result = "aria2 and Deno reinstalled.";
+        }
+        catch (Exception ex) { result = $"Reinstall failed: {ex.Message}"; }
+        await RefreshToolStatusAsync().ConfigureAwait(true);
+        ToolsActionText.Text = result;
+    }
+
+    private async void InstallMissing_Click(object sender, RoutedEventArgs e)
+    {
+        ToolsActionText.Text = "Installing missing tools...";
+        var missing = await Task.Run(() => Tools.PrepareAllAsync()).ConfigureAwait(true);
+        await RefreshToolStatusAsync().ConfigureAwait(true);
+        ToolsActionText.Text = missing.Count == 0 ? "All tools are installed."
+            : $"Could not install {string.Join(", ", missing)}. Check your connection and try again.";
     }
 
     private void CopyDiagnostics_Click(object sender, RoutedEventArgs e)

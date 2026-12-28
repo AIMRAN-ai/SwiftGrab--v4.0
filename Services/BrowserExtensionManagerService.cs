@@ -360,6 +360,17 @@ namespace SwiftGrab.Services
             });
         }
 
+        /// <summary>
+        /// Updates folders that a browser may have loaded the extension from. An older extension
+        /// left behind by an upgrade would not understand this version of SwiftGrab.
+        /// </summary>
+        public void RefreshInstalledExtension()
+        {
+            var exported = Path.Combine(App.AppDataDirectory, "BrowserExtension");
+            foreach (var folder in new[] { UnpackedExtensionPath, exported })
+                if (File.Exists(Path.Combine(folder, "manifest.json"))) ExtractEmbeddedExtension(folder);
+        }
+
         internal static void ExtractEmbeddedExtension(string targetPath)
         {
             const string prefix = "SwiftGrab.BrowserExtension.";
@@ -469,43 +480,6 @@ Note: Firefox requires signed extensions for permanent install",
 
                 _ => "Please refer to your browser's documentation for extension installation."
             };
-        }
-
-        /// <summary>
-        /// Registers native messaging host for all Chromium browsers.
-        /// </summary>
-        public async Task<bool> RegisterNativeHostForAllBrowsersAsync()
-        {
-            return await Task.Run(() =>
-            {
-                try
-                {
-                    var integrationService = new BrowserIntegrationService();
-                    var browsers = DetectInstalledBrowsers();
-                    bool anySuccess = false;
-
-                    foreach (var browser in browsers.Where(b => b.Type != BrowserType.Firefox))
-                    {
-                        StatusChanged?.Invoke(this, $"Registering native host for {browser.Name}...");
-
-                        bool success = browser.Type switch
-                        {
-                            BrowserType.Chrome => integrationService.RegisterNativeHostForChrome("*"),
-                            BrowserType.Edge => integrationService.RegisterNativeHostForEdge("*"),
-                            // Other Chromium browsers use similar registry paths
-                            _ => false
-                        };
-
-                        if (success) anySuccess = true;
-                    }
-
-                    return anySuccess;
-                }
-                catch
-                {
-                    return false;
-                }
-            });
         }
 
         /// <summary>
