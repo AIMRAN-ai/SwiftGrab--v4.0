@@ -20,12 +20,19 @@ namespace SwiftGrab.Services
         private readonly HttpClient _client = HttpHelper.SharedClient;
         internal System.Net.NetworkCredential? Credentials { get; init; }
         internal string? Validator { get; init; }
+        internal string? Referrer { get; init; }
+        internal string? UserAgent { get; init; }
         private static AppSettings Settings => SettingsService.CurrentSettings;
 
-        internal static HttpRequestMessage CreateRequest(string url, System.Net.NetworkCredential? credentials)
+        internal static HttpRequestMessage CreateRequest(string url, System.Net.NetworkCredential? credentials,
+            string? referrer = null, string? userAgent = null)
         {
             var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.AcceptEncoding.ParseAdd("identity");
+            // Many file hosts refuse a request that does not name the page it came from.
+            if (Uri.TryCreate(referrer, UriKind.Absolute, out var page) && page.Scheme is "http" or "https")
+                request.Headers.Referrer = page;
+            if (!string.IsNullOrWhiteSpace(userAgent)) request.Headers.TryAddWithoutValidation("User-Agent", userAgent);
             if (credentials != null)
             {
                 var bytes = System.Text.Encoding.UTF8.GetBytes($"{credentials.UserName}:{credentials.Password}");
@@ -91,7 +98,7 @@ namespace SwiftGrab.Services
             if (!isUnknownSize && resumeFrom > segment.End)
                 return;
 
-            using var request = CreateRequest(url, Credentials);
+            using var request = CreateRequest(url, Credentials, Referrer, UserAgent);
             if (!isUnknownSize)
             {
                 request.Headers.Range = new RangeHeaderValue(resumeFrom, segment.End);

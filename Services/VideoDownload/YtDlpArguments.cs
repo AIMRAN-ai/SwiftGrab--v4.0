@@ -24,6 +24,21 @@ public sealed record YtDlpInvocation
     public required string OutputPathWithoutExtension { get; init; }
     public bool AudioOnly { get; init; }
 
+    /// <summary>Container for audio-only downloads: mp3 or m4a.</summary>
+    public string AudioFormat { get; init; } = "mp3";
+
+    /// <summary>yt-dlp <c>-S</c> preference list, or null for yt-dlp's own order.</summary>
+    public string? FormatSort { get; init; }
+
+    /// <summary>Keep the stream exactly as delivered instead of producing an MP4.</summary>
+    public bool KeepContainer { get; init; }
+
+    /// <summary>Bundled Deno executable. YouTube hides most formats when no JavaScript runtime is available.</summary>
+    public string? DenoPath { get; init; }
+
+    /// <summary>Page that linked to the media. Some hosts refuse requests without it.</summary>
+    public string? Referrer { get; init; }
+
     /// <summary>
     /// Innertube client list for <c>--extractor-args youtube:player_client=...</c>, or null
     /// for non-YouTube sites where the argument is meaningless.
@@ -88,9 +103,10 @@ public static class YtDlpArguments
             "--encoding", "utf-8"
         };
 
-        args.AddRange(["--ignore-config", "--js-runtimes", "node"]);
-        if (!invocation.AllowPlaylist)
-            args.Add("--no-playlist");
+        if (!string.IsNullOrWhiteSpace(invocation.FormatSort))
+            args.AddRange(["-S", Quote(invocation.FormatSort)]);
+
+        AddCommon(args, invocation);
 
         if (!string.IsNullOrWhiteSpace(invocation.PlayerClient))
         {
@@ -105,9 +121,11 @@ public static class YtDlpArguments
 
             if (invocation.AudioOnly)
             {
-                args.AddRange(new[] { "--extract-audio", "--audio-format", "mp3" });
+                args.AddRange(new[] { "--extract-audio", "--audio-format", invocation.AudioFormat == "m4a" ? "m4a" : "mp3" });
+                // yt-dlp's default MP3 setting is medium quality.
+                args.AddRange(new[] { "--audio-quality", "0" });
             }
-            else
+            else if (!invocation.KeepContainer)
             {
                 args.AddRange(new[] { "--merge-output-format", "mp4", "--remux-video", "mp4" });
             }
@@ -153,9 +171,7 @@ public static class YtDlpArguments
 
         var args = new List<string> { "--dump-json", "--no-color", "--no-warnings", "--encoding", "utf-8" };
 
-        args.AddRange(["--ignore-config", "--js-runtimes", "node"]);
-        if (!invocation.AllowPlaylist)
-            args.Add("--no-playlist");
+        AddCommon(args, invocation);
 
         if (!string.IsNullOrWhiteSpace(invocation.PlayerClient))
         {
@@ -182,6 +198,17 @@ public static class YtDlpArguments
         args.Add("--");
         args.Add(Quote(invocation.Url));
         return string.Join(' ', args);
+    }
+
+    private static void AddCommon(List<string> args, YtDlpInvocation invocation)
+    {
+        args.AddRange(["--ignore-config", "--js-runtimes", "node"]);
+        if (!string.IsNullOrWhiteSpace(invocation.DenoPath))
+            args.AddRange(["--js-runtimes", Quote("deno:" + invocation.DenoPath)]);
+        if (!invocation.AllowPlaylist)
+            args.Add("--no-playlist");
+        if (!string.IsNullOrWhiteSpace(invocation.Referrer))
+            args.AddRange(["--referer", Quote(invocation.Referrer)]);
     }
 
     /// <summary>

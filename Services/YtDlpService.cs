@@ -14,6 +14,13 @@ using System.Threading.Tasks;
 
 namespace SwiftGrab.Services;
 
+/// <summary>Optional refinements for one yt-dlp download.</summary>
+/// <param name="Sort">yt-dlp format preference list.</param>
+/// <param name="AudioFormat">mp3 or m4a, for audio-only downloads.</param>
+/// <param name="ExpectAudio">False only when the user explicitly chose a video-only stream.</param>
+/// <param name="Referrer">Page that linked to the media.</param>
+public sealed record VideoOptions(string? Sort = null, string AudioFormat = "mp3", bool ExpectAudio = true, string? Referrer = null);
+
 /// <summary>
 /// Wraps the yt-dlp command-line tool for video extraction and download.
 /// </summary>
@@ -55,6 +62,14 @@ public class YtDlpService
     private readonly ToolsManager _toolsManager;
     private readonly IProcessRunner _processRunner;
     private readonly bool _skipToolProvisioning;
+    private bool _ignoreCookies;
+
+    /// <summary>Checks and repairs the soundtrack of finished videos. Tests replace it.</summary>
+    internal MediaFinalizer? Finalizer { get; init; }
+
+    private MediaFinalizer? ActiveFinalizer => Finalizer ??
+        (!_skipToolProvisioning && IsFFmpegAvailable && File.Exists(ToolsManager.FFprobePath)
+            ? new MediaFinalizer(_processRunner, FFmpegPath, ToolsManager.FFprobePath) : null);
 
     public YtDlpService(ToolsManager toolsManager, IProcessRunner processRunner)
         : this(toolsManager, processRunner, skipToolProvisioning: false)
@@ -114,9 +129,9 @@ public class YtDlpService
         try
         {
             StatusChanged?.Invoke(this, "Updating yt-dlp to latest version...");
-            await _toolsManager.UpdateYtDlpAsync(cancellationToken).ConfigureAwait(false);
-            return true;
+            return await _toolsManager.UpdateYtDlpAsync(cancellationToken).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             StatusChanged?.Invoke(this, $"yt-dlp update failed: {ex.Message}");
@@ -124,6 +139,37 @@ public class YtDlpService
 
         return false;
     }
+
+    private static DateTime _lastRefresh;
+    private static DateTime _lastToolChange;
+
+    /// <summary>Updates yt-dlp after a failure.</summary>
+    /// <param name="since">When the failed attempt began.</param>
+    /// <returns>True when a different version was installed after that moment, so trying again makes sense.</returns>
+    public async Task<bool> RefreshToolAsync(DateTime since, CancellationToken cancellationToken)
+    {
+        if (_skipToolProvisioning) return false;
+        if (_lastToolChange > since) return true;
+        // A batch of broken links must not check for updates once per link.
+        if (DateTime.UtcNow - _lastRefresh < TimeSpan.FromMinutes(30)) return false;
+        _lastRefresh = DateTime.UtcNow;
+        var before = await _toolsManager.GetYtDlpVersionAsync().ConfigureAwait(false);
+        if (before == null) await _toolsManager.DownloadYtDlpAsync(cancellationToken).ConfigureAwait(false);
+        else await TryUpdateYtDlpAsync(cancellationToken).ConfigureAwait(false);
+        var after = await _toolsManager.GetYtDlpVersionAsync().ConfigureAwait(false);
+        if (after == null || after == before) return false;
+        _lastToolChange = DateTime.UtcNow;
+        return true;
+    }
+
+    /// <summary>Checks the sound of a video that another engine saved.</summary>
+    /// <returns>A note for the user, or null when the file has sound or could not be checked.</returns>
+    internal async Task<string?> CheckSavedVideoAsync(string path, CancellationToken cancellationToken) =>
+        ActiveFinalizer is { } finalizer && await finalizer.EnsureAudioAsync(path,
+            _ => Task.FromResult<string?>(null), cancellationToken).ConfigureAwait(false) == AudioCheck.SourceIsSilent
+            ? SilentNote : null;
+
+    private const string SilentNote = "the source has no audio track";
 
     /// <summary>
     /// Ensures yt-dlp is present and current. Called at startup.
@@ -162,10 +208,15 @@ public class YtDlpService
     /// <summary>
     /// Extracts video metadata, walking the client ladder until one succeeds.
     /// </summary>
-    public async Task<VideoInfo> ExtractInfoAsync(string url, CancellationToken cancellationToken = default)
+    public async Task<VideoInfo> ExtractInfoAsync(string url, CancellationToken cancellationToken = default,
+        string? referrer = null)
     {
         if (!_skipToolProvisioning)
+        {
             await EnsureYtDlpUpToDateAsync(cancellationToken).ConfigureAwait(false);
+            // Without a JavaScript runtime YouTube lists only a few low-quality formats.
+            if (IsYouTubeUrl(url)) await _toolsManager.TryEnsureDenoAsync(cancellationToken).ConfigureAwait(false);
+        }
 
         var info = new VideoInfo { PageUrl = url };
 
@@ -182,7 +233,10 @@ public class YtDlpService
             cancellationToken.ThrowIfCancellationRequested();
 
             StatusChanged?.Invoke(this, $"Extracting video information ({rung.Id})...");
-            var result = await RunExtractOnceAsync(url, rung, cancellationToken).ConfigureAwait(false);
+            var result = await RunExtractOnceAsync(url, rung, referrer, cancellationToken).ConfigureAwait(false);
+
+            if (!result.Ok && DropUnreadableCookies(result.ExitCode, result.Stderr))
+                result = await RunExtractOnceAsync(url, rung, referrer, cancellationToken).ConfigureAwait(false);
 
             if (!result.Ok)
             {
@@ -223,6 +277,7 @@ public class YtDlpService
     private async Task<(bool Ok, string[] Stdout, string[] Stderr, int ExitCode)> RunExtractOnceAsync(
         string url,
         YtDlpClientProfile rung,
+        string? referrer,
         CancellationToken cancellationToken)
     {
         var settings = Settings;
@@ -230,10 +285,12 @@ public class YtDlpService
         {
             Url = url,
             FormatSelector = "unused-for-extraction",
+            Referrer = referrer,
             OutputPathWithoutExtension = "unused-for-extraction",
             PlayerClient = IsYouTubeUrl(url) && rung.Id != "default" ? rung.Id : null,
             FFmpegDirectory = IsFFmpegAvailable ? Path.GetDirectoryName(FFmpegPath) : null,
-            CookieBrowser = settings.CookieBrowser,
+            DenoPath = _toolsManager.IsDenoAvailable ? ToolsManager.DenoPath : null,
+            CookieBrowser = _ignoreCookies ? null : settings.CookieBrowser,
             CookieProfile = settings.CookieProfile,
             AllowInsecureCertificates = settings.AllowInsecureCertificates
         });
@@ -269,17 +326,24 @@ public class YtDlpService
         string? formatId = null,
         int? maxHeight = null,
         bool audioOnly = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        VideoOptions? options = null)
     {
+        options ??= new VideoOptions();
         var result = new VideoDownloadResult { OutputPath = outputPath };
         var startTime = DateTime.UtcNow;
 
         if (!_skipToolProvisioning)
         {
-            if (audioOnly || string.IsNullOrWhiteSpace(formatId) || formatId.Contains('+'))
-                await EnsureToolsAsync(cancellationToken).ConfigureAwait(false);
-            else
-                await _toolsManager.EnsureYtDlpAsync(cancellationToken).ConfigureAwait(false);
+            await _toolsManager.EnsureYtDlpAsync(cancellationToken).ConfigureAwait(false);
+            if (IsYouTubeUrl(url)) await _toolsManager.TryEnsureDenoAsync(cancellationToken).ConfigureAwait(false);
+            try { await EnsureToolsAsync(cancellationToken).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is not OperationCanceledException && !audioOnly &&
+                formatId?.Contains('+') != true && !string.IsNullOrWhiteSpace(formatId))
+            {
+                // A single file that already has both tracks can be saved without FFmpeg.
+                StatusChanged?.Invoke(this, "Continuing without FFmpeg.");
+            }
         }
 
         if (!IsAvailable && !_skipToolProvisioning)
@@ -338,7 +402,10 @@ public class YtDlpService
 
             var rung = candidates[Math.Min(rungIndex, candidates.Count - 1)];
             var attemptResult = await DownloadOnceAsync(
-                url, outputPath, formatId, maxHeight, audioOnly, rung, cancellationToken).ConfigureAwait(false);
+                url, outputPath, formatId, maxHeight, audioOnly, rung, options, cancellationToken).ConfigureAwait(false);
+            if (!attemptResult.Ok && DropUnreadableCookies(attemptResult.ExitCode, attemptResult.Stderr))
+                attemptResult = await DownloadOnceAsync(
+                    url, outputPath, formatId, maxHeight, audioOnly, rung, options, cancellationToken).ConfigureAwait(false);
 
             result.RetryAttempts = attempt;
             result.ToolExitCode = attemptResult.ExitCode;
@@ -355,6 +422,25 @@ public class YtDlpService
                     result.OutputValidationFailed = true;
                     result.ElapsedMilliseconds = (long)(DateTime.UtcNow - startTime).TotalMilliseconds;
                     return result;
+                }
+
+                if (!audioOnly && options.ExpectAudio && ActiveFinalizer is { } finalizer)
+                {
+                    StatusChanged?.Invoke(this, "Checking the soundtrack...");
+                    try
+                    {
+                        var check = await finalizer.EnsureAudioAsync(actualPath,
+                            token => FetchAudioTrackAsync(url, actualPath, rung, options, token), cancellationToken).ConfigureAwait(false);
+                        result.AudioMerged = check is AudioCheck.Recovered or AudioCheck.Converted;
+                        if (check == AudioCheck.SourceIsSilent) result.Note = SilentNote;
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        result.ErrorMessage = ex.Message;
+                        result.OutputValidationFailed = true;
+                        result.ElapsedMilliseconds = (long)(DateTime.UtcNow - startTime).TotalMilliseconds;
+                        return result;
+                    }
                 }
 
                 result.Success = true;
@@ -410,20 +496,28 @@ public class YtDlpService
         int? maxHeight,
         bool audioOnly,
         YtDlpClientProfile rung,
-        CancellationToken cancellationToken)
+        VideoOptions options,
+        CancellationToken cancellationToken,
+        bool keepContainer = false)
     {
         var settings = Settings;
+        // The output path always carries an extension, so dots inside a title are safe here.
         var outputTemplate = Path.ChangeExtension(outputPath, null);
 
         var args = YtDlpArguments.Build(new YtDlpInvocation
         {
             Url = url,
-            FormatSelector = BuildFormatSelector(formatId, maxHeight, audioOnly, IsFFmpegAvailable),
+            FormatSelector = BuildFormatSelector(formatId, audioOnly, IsFFmpegAvailable || _skipToolProvisioning),
+            FormatSort = options.Sort ?? (maxHeight is { } height ? VideoQuality.Parse(height + "p").Sort : null),
             OutputPathWithoutExtension = outputTemplate,
             AudioOnly = audioOnly,
+            AudioFormat = options.AudioFormat,
+            KeepContainer = keepContainer,
+            Referrer = options.Referrer,
+            DenoPath = _toolsManager.IsDenoAvailable ? ToolsManager.DenoPath : null,
             PlayerClient = IsYouTubeUrl(url) && rung.Id != "default" ? rung.Id : null,
             FFmpegDirectory = IsFFmpegAvailable ? Path.GetDirectoryName(FFmpegPath) : null,
-            CookieBrowser = settings.CookieBrowser,
+            CookieBrowser = _ignoreCookies ? null : settings.CookieBrowser,
             CookieProfile = settings.CookieProfile,
             AllowInsecureCertificates = settings.AllowInsecureCertificates,
             ConcurrentFragments = Math.Max(1, settings.SegmentsPerDownload),
@@ -431,6 +525,11 @@ public class YtDlpService
         });
 
         var directory = Path.GetDirectoryName(outputPath) ?? Environment.CurrentDirectory;
+
+        // The limit covers silence, not total time. A long 4K download is healthy while it reports progress.
+        var silence = TimeSpan.FromSeconds(GetDownloadTimeoutSeconds());
+        using var watchdog = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        watchdog.CancelAfter(silence);
 
         try
         {
@@ -441,19 +540,18 @@ public class YtDlpService
                     Arguments = args,
                     WorkingDirectory = directory
                 },
-                onStdOutLine: ParseProgressLine,
-                timeoutSeconds: GetDownloadTimeoutSeconds(),
-                cancellationToken: cancellationToken).ConfigureAwait(false);
+                onStdOutLine: line => { watchdog.CancelAfter(silence); ParseProgressLine(line); },
+                cancellationToken: watchdog.Token).ConfigureAwait(false);
 
             return (run.ExitCode == YtDlpExitCode.Success, run.StdErr.ToArray(), run.ExitCode);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
-        catch (TimeoutException ex)
+        catch (OperationCanceledException)
         {
-            return (false, new[] { ex.Message }, YtDlpExitCode.GenericFailure);
+            return (false, new[] { $"timed out: no progress for {silence.TotalMinutes:F0} minutes" }, YtDlpExitCode.GenericFailure);
         }
         catch (Exception ex)
         {
@@ -461,9 +559,37 @@ public class YtDlpService
         }
     }
 
+    /// <summary>Downloads the best audio track beside the video, or returns null when the source has none.</summary>
+    private async Task<string?> FetchAudioTrackAsync(string url, string videoPath, YtDlpClientProfile rung,
+        VideoOptions options, CancellationToken cancellationToken)
+    {
+        StatusChanged?.Invoke(this, "No sound found. Fetching the audio track...");
+        var directory = Path.GetDirectoryName(Path.GetFullPath(videoPath))!;
+        var name = "swiftgrab-audio-" + Guid.NewGuid().ToString("N");
+        var run = await DownloadOnceAsync(url, Path.Combine(directory, name + ".tmp"), "ba", null, false, rung,
+            options with { Sort = "acodec:aac" }, cancellationToken, keepContainer: true).ConfigureAwait(false);
+        var files = Directory.GetFiles(directory, name + ".*");
+        if (run.Ok && files.Length == 1) return files[0];
+
+        foreach (var file in files) File.Delete(file);
+        var failure = YtDlpErrorClassifier.Classify(run.ExitCode, run.Stderr);
+        if (failure.Kind == YtDlpFailureKind.FormatUnavailable) return null;
+        throw new InvalidOperationException("The video has no sound and its audio track could not be downloaded. " + failure.Message);
+    }
+
+    /// <summary>Continues without cookies when the browser's cookie store cannot be read.</summary>
+    private bool DropUnreadableCookies(int exitCode, IEnumerable<string> stderr)
+    {
+        if (_ignoreCookies || !HasCookies ||
+            YtDlpErrorClassifier.Classify(exitCode, stderr).Kind != YtDlpFailureKind.CookiesUnavailable) return false;
+        _ignoreCookies = true;
+        StatusChanged?.Invoke(this, "Browser cookies could not be read. Continuing without them...");
+        return true;
+    }
+
     // ---------------------------------------------------------------- ladder helpers
 
-    private bool HasCookies => !string.IsNullOrWhiteSpace(Settings.CookieBrowser);
+    private bool HasCookies => !_ignoreCookies && !string.IsNullOrWhiteSpace(Settings.CookieBrowser);
 
     private IEnumerable<YtDlpClientProfile> Clients(string url)
     {
@@ -567,6 +693,10 @@ public class YtDlpService
                     format.AudioCodec = "unknown";
                 }
                 if (!format.HasVideo && !format.HasAudio) continue;
+                // yt-dlp writes "none" for a missing track and leaves the codec out when it does not know.
+                // Treating unknown as silent hid HLS formats that do have sound.
+                if (format.HasVideo && !format.HasAudio && GetJsonString(formatJson, "acodec") == null)
+                    format.AudioCodec = "unknown";
                 info.Formats.Add(format);
 
                 if (format.IsCombined)
@@ -700,22 +830,16 @@ public class YtDlpService
             _ => (long)size
         };
 
-    private static string BuildFormatSelector(string? formatId, int? maxHeight, bool audioOnly, bool ffmpegAvailable)
+    private static string BuildFormatSelector(string? formatId, bool audioOnly, bool ffmpegAvailable)
     {
         if (!string.IsNullOrEmpty(formatId))
             return formatId;
 
         if (audioOnly)
-            return "bestaudio[ext=m4a]/bestaudio";
+            return "ba/b";
 
-        if (maxHeight.HasValue)
-        {
-            return ffmpegAvailable
-                ? $"bestvideo[height<={maxHeight}]+bestaudio/best[height<={maxHeight}]"
-                : $"best[height<={maxHeight}]/best";
-        }
-
-        return ffmpegAvailable ? "bestvideo+bestaudio/best" : "best";
+        // Without FFmpeg only a single file that already has both tracks can be used.
+        return ffmpegAvailable ? VideoQuality.WithAudio : "b";
     }
 
     private bool ValidateOutputFile(string expectedPath, out string actualPath, out string? errorReason)
@@ -735,7 +859,7 @@ public class YtDlpService
         }
 
         try { MediaGuard.Validate(actualPath); }
-        catch (InvalidDataException error)
+        catch (Engines.WebPageException error)
         {
             errorReason = error.Message;
             return false;

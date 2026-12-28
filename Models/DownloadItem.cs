@@ -23,6 +23,29 @@ namespace SwiftGrab.Models
         public string? Validator { get; set; }
         public bool OverwriteExisting { get; set; }
 
+        /// <summary>Page that linked to the file. Many hosts require it.</summary>
+        public string? Referrer { get; set; }
+        public string? UserAgent { get; set; }
+
+        /// <summary>Media address the browser saw on the page. Used when the page itself cannot be extracted.</summary>
+        public string? MediaUrl { get; set; }
+
+        /// <summary>yt-dlp format preference list.</summary>
+        public string? FormatSort { get; set; }
+        public string AudioFormat { get; set; } = "mp3";
+
+        /// <summary>False only when the user explicitly chose a stream without sound.</summary>
+        public bool ExpectAudio { get; set; } = true;
+
+        /// <summary>True when SwiftGrab chose the file name, so it may improve it or make it unique.</summary>
+        public bool AutoName { get; set; }
+
+        /// <summary>Engine that is handling the job. A paused job resumes with it.</summary>
+        public string? ActiveEngine { get; set; }
+
+        /// <summary>Something to know about a completed download.</summary>
+        public string? Note { get; set; }
+
         /// <summary>
         /// Whether the server supports resume/range requests.
         /// </summary>

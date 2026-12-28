@@ -263,7 +263,7 @@ public sealed class DownloadLifecycleTests : IDisposable
             await manager.StartDownloadAsync(item).WaitAsync(token);
             Assert.Equal(0, manager.ActiveDownloadCount);
             Assert.Equal(Path.Combine(_directory, "test.bin"), item.FilePath);
-            if (ignoreRange || html)
+            if (html)
             {
                 Assert.Equal(DownloadStatus.Failed, item.Status);
                 Assert.False(File.Exists(item.FilePath));

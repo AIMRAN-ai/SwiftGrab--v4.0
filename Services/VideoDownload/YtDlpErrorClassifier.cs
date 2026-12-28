@@ -65,7 +65,10 @@ public enum YtDlpFailureKind
     InvalidArguments,
 
     /// <summary>Operation was cancelled by the user.</summary>
-    Cancelled
+    Cancelled,
+
+    /// <summary>The selected browser's cookies could not be read. The request itself was never made.</summary>
+    CookiesUnavailable
 }
 
 /// <summary>
@@ -91,6 +94,12 @@ public static class YtDlpErrorClassifier
     // Order matters: the first matching pattern wins, so specific patterns precede general ones.
     private static readonly (YtDlpFailureKind Kind, string[] Needles)[] Rules =
     {
+        // Current Chrome and Edge lock and encrypt their cookie store on Windows.
+        (YtDlpFailureKind.CookiesUnavailable, new[]
+        {
+            "cookie database", "cookies database", "Failed to decrypt with DPAPI", "failed to load cookies",
+            "Failed to decrypt cookie"
+        }),
         (YtDlpFailureKind.PrivateVideo, new[]
         {
             "Private video", "This video is private", "Sign in if you've been granted access"
@@ -143,7 +152,7 @@ public static class YtDlpErrorClassifier
         }),
         (YtDlpFailureKind.DrmProtected, new[]
         {
-            "DRM protected", "drm", "Some formats may be missing"
+            "DRM protected", "drm"
         }),
         (YtDlpFailureKind.MergeFailed, new[]
         {
@@ -265,7 +274,7 @@ public static class YtDlpErrorClassifier
             YtDlpFailureKind.DrmProtected =>
                 ("Only DRM-protected formats are offered for this video, so it cannot be downloaded.", false, false),
             YtDlpFailureKind.FormatUnavailable =>
-                ("No format matched the requested quality. Try a different resolution.", false, false),
+                ("No format matched the requested quality. Try a different resolution.", false, true),
             YtDlpFailureKind.MergeFailed =>
                 ("FFmpeg failed to merge the audio and video streams. Try repairing the tools in Settings.", false, false),
             YtDlpFailureKind.ToolUnavailable =>
@@ -278,6 +287,8 @@ public static class YtDlpErrorClassifier
                 ("A network error interrupted the download.", true, false),
             YtDlpFailureKind.Cancelled =>
                 ("Download cancelled.", false, false),
+            YtDlpFailureKind.CookiesUnavailable =>
+                ("The browser cookies chosen in Settings could not be read. Close that browser or choose Firefox.", false, false),
             YtDlpFailureKind.InvalidArguments =>
                 ("yt-dlp rejected the arguments SwiftGrab generated. This is an internal error.", false, false),
             _ =>

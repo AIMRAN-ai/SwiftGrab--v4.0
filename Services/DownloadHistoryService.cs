@@ -58,6 +58,15 @@ namespace SwiftGrab.Services
                         NeedsVideoMetadata = item.NeedsVideoMetadata,
                         TorrentDirectory = item.TorrentDirectory,
                         Validator = item.Validator,
+                        Referrer = item.Referrer,
+                        UserAgent = item.UserAgent,
+                        MediaUrl = item.MediaUrl,
+                        FormatSort = item.FormatSort,
+                        AudioFormat = item.AudioFormat,
+                        ExpectAudio = item.ExpectAudio,
+                        AutoName = item.AutoName,
+                        ActiveEngine = item.ActiveEngine,
+                        Note = item.Note,
                         Offsets = item.Segments?.Select(s => new SegmentSnapshot
                         {
                             Index = s.Index, Start = s.Start, End = s.End, Downloaded = s.Downloaded
@@ -172,6 +181,15 @@ namespace SwiftGrab.Services
                         NeedsVideoMetadata = entry.NeedsVideoMetadata,
                         TorrentDirectory = entry.TorrentDirectory,
                         Validator = entry.Validator,
+                        Referrer = entry.Referrer,
+                        UserAgent = entry.UserAgent,
+                        MediaUrl = entry.MediaUrl,
+                        FormatSort = entry.FormatSort,
+                        AudioFormat = entry.AudioFormat ?? "mp3",
+                        ExpectAudio = entry.ExpectAudio ?? true,
+                        AutoName = entry.AutoName,
+                        ActiveEngine = entry.ActiveEngine,
+                        Note = entry.Note,
                         Segments = entry.Offsets?.Select(s => new DownloadSegment
                         {
                             Index = s.Index, Start = s.Start, End = s.End, Downloaded = s.Downloaded
@@ -265,6 +283,15 @@ namespace SwiftGrab.Services
             public bool NeedsVideoMetadata { get; set; }
             public string? TorrentDirectory { get; set; }
             public string? Validator { get; set; }
+            public string? Referrer { get; set; }
+            public string? UserAgent { get; set; }
+            public string? MediaUrl { get; set; }
+            public string? FormatSort { get; set; }
+            public string? AudioFormat { get; set; }
+            public bool? ExpectAudio { get; set; }
+            public bool AutoName { get; set; }
+            public string? ActiveEngine { get; set; }
+            public string? Note { get; set; }
             public List<SegmentSnapshot>? Offsets { get; set; }
             public string? Description { get; set; }
             public DateTime DateAdded { get; set; }

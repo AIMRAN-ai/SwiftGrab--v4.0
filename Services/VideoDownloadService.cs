@@ -60,6 +60,8 @@ public class VideoDownloadService
 
         void OnYtDlpStatus(object? s, string msg) => StatusChanged?.Invoke(this, msg);
 
+        string? failure = null;
+
         // Try yt-dlp first (most reliable for YouTube and other platforms)
         try
         {
@@ -74,7 +76,9 @@ public class VideoDownloadService
                     StatusChanged?.Invoke(this, $"Found {ytDlpInfo.Formats.Count} formats via yt-dlp");
                     return ytDlpInfo;
                 }
-                if (!string.IsNullOrWhiteSpace(ytDlpInfo.ErrorMessage)) return ytDlpInfo;
+                // Reading the page HTML helps small sites. Large platforms would only yield previews or adverts.
+                if (Views.AddUrlDialog.IsVideoLink(url)) return ytDlpInfo;
+                failure = ytDlpInfo.ErrorMessage;
             }
             finally
             {
@@ -87,7 +91,7 @@ public class VideoDownloadService
         }
         catch (Exception ex)
         {
-            return new VideoInfo { PageUrl = url, ErrorMessage = ex.Message };
+            failure = ex.Message;
         }
 
         // Fallback to native extractors
@@ -108,6 +112,9 @@ public class VideoDownloadService
         try
         {
             var info = await extractor.ExtractAsync(url, cancellationToken).ConfigureAwait(false);
+
+            info.IsNativeResult = true;
+            if (!info.IsValid) info.ErrorMessage = failure ?? info.ErrorMessage;
 
             if (info.IsValid)
             {
@@ -715,6 +722,9 @@ public class VideoDownloadService
     {
         public bool Success { get; set; }
         public string? ErrorMessage { get; set; }
+
+        /// <summary>Something the user should know about a successful download, such as a missing audio track.</summary>
+        public string? Note { get; set; }
         public VideoInfo? VideoInfo { get; set; }
         public VideoFormat? Format { get; set; }
         public string OutputPath { get; set; } = string.Empty;

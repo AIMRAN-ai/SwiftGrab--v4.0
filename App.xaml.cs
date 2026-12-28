@@ -128,6 +128,7 @@ namespace SwiftGrab
             services.AddSingleton<MainWindow>();
             services.AddSingleton<MainViewModel>();
             services.AddSingleton<SettingsService>();
+            services.AddSingleton<Services.Engines.ExternalEngines>();
             services.AddSingleton<DownloadManager>();
             services.AddSingleton(_ => DownloadHistoryService.Instance);
             services.AddSingleton<ToolsManager>();

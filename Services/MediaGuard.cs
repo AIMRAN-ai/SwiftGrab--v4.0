@@ -10,7 +10,7 @@ internal static class MediaGuard
     public static void CheckType(string? mediaType)
     {
         if (mediaType?.ToLowerInvariant() is "text/html" or "application/xhtml+xml")
-            throw new InvalidDataException(PageError);
+            throw new Engines.WebPageException(PageError);
     }
 
     public static void Validate(string path)
@@ -22,6 +22,6 @@ internal static class MediaGuard
         if (prefix.StartsWith("<!doctype html") || prefix.StartsWith("<html") ||
             prefix.StartsWith("<head>") || prefix.StartsWith("<body") ||
             prefix.StartsWith("<!--") && prefix.Contains("<html"))
-            throw new InvalidDataException(PageError);
+            throw new Engines.WebPageException(PageError);
     }
 }

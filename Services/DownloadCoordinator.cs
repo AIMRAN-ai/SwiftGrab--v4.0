@@ -17,7 +17,17 @@ namespace SwiftGrab.Services
         private CancellationTokenSource? _stop;
         private Task _completion = Task.CompletedTask;
         public System.Net.NetworkCredential? Credentials { get; init; }
+        public string? Referrer { get; init; }
+        public string? UserAgent { get; init; }
+
+        /// <summary>Uses one plain request, for servers that mishandle byte ranges.</summary>
+        public bool ForceSingleStream { get; init; }
         public string? Validator { get; private set; }
+
+        /// <summary>What the server says about the file. Used to name downloads whose URL has no useful name.</summary>
+        internal string? SuggestedName { get; private set; }
+        internal string? MediaType { get; private set; }
+        internal Uri? FinalUri { get; private set; }
 
         /// <summary>
         /// Active Rust engine handle for the current download (0 = not using Rust engine).
@@ -177,8 +187,8 @@ namespace SwiftGrab.Services
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(SettingsService.Instance?.Settings.ConnectionTimeout ?? 30));
-            using var request = SegmentDownloader.CreateRequest(url, Credentials);
-            request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 0);
+            using var request = SegmentDownloader.CreateRequest(url, Credentials, Referrer, UserAgent);
+            if (!ForceSingleStream) request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 0);
             using var response = await Helpers.HttpHelper.SharedClient
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
             if (response.StatusCode is System.Net.HttpStatusCode.RequestedRangeNotSatisfiable or System.Net.HttpStatusCode.BadRequest)
@@ -186,6 +196,9 @@ namespace SwiftGrab.Services
             response.EnsureSuccessStatusCode();
             var headers = response.Content.Headers;
             MediaGuard.CheckType(headers.ContentType?.MediaType);
+            MediaType = headers.ContentType?.MediaType;
+            SuggestedName = headers.ContentDisposition?.FileNameStar ?? headers.ContentDisposition?.FileName;
+            FinalUri = response.RequestMessage?.RequestUri;
             Validator = response.Headers.ETag is { IsWeak: false } tag ? tag.ToString() : headers.LastModified?.ToString("R");
             if (response.StatusCode != System.Net.HttpStatusCode.PartialContent)
                 return (headers.ContentLength ?? 0, false);
@@ -298,7 +311,10 @@ namespace SwiftGrab.Services
 
         private async Task RunSegmentsAsync(string url, string filePath, CancellationTokenSource stop)
         {
-            var downloader = new SegmentDownloader { Credentials = Credentials, Validator = Validator };
+            var downloader = new SegmentDownloader
+            {
+                Credentials = Credentials, Validator = Validator, Referrer = Referrer, UserAgent = UserAgent
+            };
             async Task TransferAsync(DownloadSegment segment)
             {
                 try

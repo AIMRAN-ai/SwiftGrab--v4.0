@@ -11,6 +11,14 @@ namespace SwiftGrab.Services
     /// </summary>
     public static class MagnetLinkParser
     {
+        /// <summary>
+        /// Adds public trackers to a magnet link that names none, so peers can be found without DHT.
+        /// A link with its own trackers may belong to a private torrent and stays as it is.
+        /// </summary>
+        internal static string WithTrackers(string source, IEnumerable<string> trackers) =>
+            IsMagnetLink(source) && !Regex.IsMatch(source, @"[?&]tr(?:\.\d+)?=", RegexOptions.IgnoreCase)
+                ? source + string.Concat(trackers.Select(tracker => "&tr=" + Uri.EscapeDataString(tracker))) : source;
+
         private static readonly Regex MagnetRegex = new(
             @"^magnet:\?(.+)$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);

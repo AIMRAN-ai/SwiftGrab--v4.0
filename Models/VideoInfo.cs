@@ -104,6 +104,11 @@ namespace SwiftGrab.Models
         public bool IsAgeRestricted { get; set; }
 
         /// <summary>
+        /// True when the page HTML was read directly because yt-dlp could not. Format IDs then mean nothing to yt-dlp.
+        /// </summary>
+        public bool IsNativeResult { get; set; }
+
+        /// <summary>
         /// Error message if extraction failed.
         /// </summary>
         public string? ErrorMessage { get; set; }
@@ -136,12 +141,14 @@ namespace SwiftGrab.Models
         }
 
         /// <summary>
-        /// Gets the best quality audio format.
+        /// Gets the best audio format. AAC comes first: Windows players show a picture
+        /// without sound when an MP4 file carries Opus.
         /// </summary>
         public VideoFormat? GetBestAudioFormat()
         {
             return AudioFormats
-                .OrderByDescending(f => f.AudioBitrate ?? 0)
+                .OrderByDescending(f => f.Extension == "m4a" || f.AudioCodec?.StartsWith("mp4a", StringComparison.Ordinal) == true)
+                .ThenByDescending(f => f.AudioBitrate ?? f.Bitrate ?? 0)
                 .FirstOrDefault();
         }
 

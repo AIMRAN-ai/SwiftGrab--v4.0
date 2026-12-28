@@ -24,13 +24,37 @@ namespace SwiftGrab.Services
     {
         private static readonly string ToolsPath = Path.Combine(App.AppDataDirectory, "tools");
 
+        /// <summary>Tools shipped beside SwiftGrab.exe by the installer and the portable package.</summary>
+        private static readonly string BundledPath = Path.Combine(AppContext.BaseDirectory, "tools");
+
+        private static string LocalYtDlpPath => Path.Combine(ToolsPath, "yt-dlp.exe");
+
         // Tool paths
-        public static string YtDlpPath => Path.Combine(ToolsPath, "yt-dlp.exe");
-        public static string FFmpegPath => Path.Combine(ToolsPath, "ffmpeg.exe");
-        public static string FFprobePath => Path.Combine(ToolsPath, "ffprobe.exe");
+        public static string YtDlpPath => Locate("yt-dlp.exe");
+        public static string FFmpegPath => Locate("ffmpeg.exe");
+        public static string FFprobePath => Locate("ffprobe.exe");
+        public static string Aria2Path => Locate("aria2c.exe");
+        public static string DenoPath => Locate("deno.exe");
+
+        private static string Locate(string name) => Locate(ToolsPath, BundledPath, name);
+
+        /// <summary>A copy the user downloaded or repaired wins over the bundled one.</summary>
+        internal static string Locate(string local, string bundled, string name)
+        {
+            var installed = Path.Combine(local, name);
+            var shipped = Path.Combine(bundled, name);
+            return !IsUsable(installed) && IsUsable(shipped) ? shipped : installed;
+        }
+
+        private static bool IsUsable(string path) => SafeFileLength(path) > 0;
 
         // Download URLs — use GitHub API for reliable latest release resolution
         private const string YtDlpUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
+        private const string YtDlpNightlyUrl = "https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp.exe";
+        private const string DenoUrl = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip";
+        // aria2 releases rarely, so the version and its checksum are pinned.
+        private const string Aria2Url = "https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip";
+        private const string Aria2Sha256 = "67d015301eef0b612191212d564c5bb0a14b5b9c4796b76454276a4d28d9b288";
         // Primary: STATIC GPL build — ffmpeg.exe/ffprobe.exe are self-contained and run
         // without any sidecar DLLs. This matches our extraction strategy (we pull only the
         // two executables). Do NOT use the "-shared" build as primary: its executables depend
@@ -40,6 +64,7 @@ namespace SwiftGrab.Services
         // Fallback: shared build. Only usable because ExtractFFmpegAsync also extracts the
         // accompanying DLLs; kept purely as a secondary source if the static download fails.
         private const string FFmpegFallbackUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl-shared.zip";
+        private const string FFmpegSecondFallbackUrl = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
 
         // Professional retry configuration
         private const int MaxDownloadRetries = 3;
@@ -55,9 +80,135 @@ namespace SwiftGrab.Services
             await _installGate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                if (!IsYtDlpAvailable) await InstallYtDlpAsync(cancellationToken).ConfigureAwait(false);
+                if (IsUsable(LocalYtDlpPath)) return;
+                if (IsYtDlpAvailable)
+                {
+                    // yt-dlp replaces its own file when it updates, so it needs a writable copy.
+                    Directory.CreateDirectory(ToolsPath);
+                    var temporary = LocalYtDlpPath + ".tmp";
+                    File.Copy(YtDlpPath, temporary, overwrite: true);
+                    File.Move(temporary, LocalYtDlpPath, overwrite: true);
+                }
+                else await InstallYtDlpAsync(cancellationToken).ConfigureAwait(false);
             }
             finally { _installGate.Release(); }
+        }
+
+        /// <summary>
+        /// Prepares every tool in the background so the first download does not wait. Each tool is
+        /// independent: one failure does not stop the others, and features ask again when they need a tool.
+        /// </summary>
+        /// <returns>Names of the tools that could not be prepared.</returns>
+        public async Task<IReadOnlyList<string>> PrepareAllAsync(CancellationToken cancellationToken = default)
+        {
+            var missing = new List<string>();
+            foreach (var (name, prepare) in new (string, Func<CancellationToken, Task>)[]
+            {
+                ("yt-dlp", EnsureYtDlpAsync), ("FFmpeg", EnsureFFmpegAsync), ("aria2", EnsureAria2Async), ("Deno", EnsureDenoAsync)
+            })
+            {
+                try { await prepare(cancellationToken).ConfigureAwait(false); }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    Debug.WriteLine($"{name} is not ready: {ex.Message}");
+                    missing.Add(name);
+                }
+            }
+            return missing;
+        }
+
+        public Task EnsureAria2Async(CancellationToken cancellationToken) =>
+            EnsureZippedToolAsync("aria2", "aria2c.exe", () => IsAria2Available, cancellationToken);
+
+        public Task EnsureDenoAsync(CancellationToken cancellationToken) =>
+            EnsureZippedToolAsync("Deno", "deno.exe", () => IsDenoAvailable, cancellationToken);
+
+        private DateTime _denoRetryAfter;
+
+        /// <summary>Installs Deno when possible. Video downloads continue without it, with fewer formats.</summary>
+        public async Task TryEnsureDenoAsync(CancellationToken cancellationToken)
+        {
+            if (IsDenoAvailable || DateTime.UtcNow < _denoRetryAfter) return;
+            try { await EnsureDenoAsync(cancellationToken).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _denoRetryAfter = DateTime.UtcNow.AddMinutes(10);
+                StatusChanged?.Invoke(this, "Deno is not available. Some video qualities may be missing.");
+            }
+        }
+
+        /// <summary>Downloads a fresh copy of aria2 and Deno, replacing any existing one.</summary>
+        public async Task ReinstallHelpersAsync(CancellationToken cancellationToken = default)
+        {
+            await EnsureZippedToolAsync("aria2", "aria2c.exe", () => false, cancellationToken).ConfigureAwait(false);
+            await EnsureZippedToolAsync("Deno", "deno.exe", () => false, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task EnsureZippedToolAsync(string name, string executable, Func<bool> ready, CancellationToken cancellationToken)
+        {
+            await _installGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                if (ready()) return;
+                Directory.CreateDirectory(ToolsPath);
+                StatusChanged?.Invoke(this, $"Downloading {name}...");
+                var archivePath = Path.Combine(ToolsPath, executable + ".zip");
+                var temporary = Path.Combine(ToolsPath, executable + ".tmp");
+                try
+                {
+                    var url = name == "Deno" ? DenoUrl : Aria2Url;
+                    await DownloadWithRetryAsync(url, archivePath, name, cancellationToken).ConfigureAwait(false);
+                    var expected = name == "Deno"
+                        ? FindSha256(await DownloadTextAsync(DenoUrl + ".sha256sum", cancellationToken).ConfigureAwait(false))
+                        : Aria2Sha256;
+                    await VerifySha256Async(archivePath, expected, name, cancellationToken).ConfigureAwait(false);
+                    using (var archive = ZipFile.OpenRead(archivePath))
+                    {
+                        var entry = archive.Entries.FirstOrDefault(e => e.Name.Equals(executable, StringComparison.OrdinalIgnoreCase))
+                            ?? throw new InvalidDataException($"The {name} archive did not contain {executable}.");
+                        entry.ExtractToFile(temporary, overwrite: true);
+                    }
+                    File.Move(temporary, Path.Combine(ToolsPath, executable), overwrite: true);
+                    StatusChanged?.Invoke(this, $"{name} installed.");
+                }
+                finally
+                {
+                    CleanupTempFile(archivePath);
+                    CleanupTempFile(temporary);
+                }
+            }
+            finally { _installGate.Release(); }
+        }
+
+        /// <summary>
+        /// Reads a SHA-256 value from a checksum file. With an asset name, only the line for that asset counts.
+        /// </summary>
+        internal static string? FindSha256(string text, string? asset = null)
+        {
+            foreach (var line in text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (asset != null && !line.EndsWith(" " + asset, StringComparison.Ordinal) &&
+                    !line.EndsWith("*" + asset, StringComparison.Ordinal)) continue;
+                var match = System.Text.RegularExpressions.Regex.Match(line, @"\b[0-9A-Fa-f]{64}\b");
+                if (match.Success) return match.Value;
+            }
+            return null;
+        }
+
+        private static async Task VerifySha256Async(string path, string? expected, string toolName, CancellationToken cancellationToken)
+        {
+            if (expected == null) throw new InvalidDataException($"No published checksum was found for {toolName}.");
+            await using var stream = File.OpenRead(path);
+            var actual = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false));
+            if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"The {toolName} download does not match its published checksum.");
+        }
+
+        private static async Task<string> DownloadTextAsync(string url, CancellationToken cancellationToken)
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            return await CreateHttpClient().GetStringAsync(url, timeout.Token).ConfigureAwait(false);
         }
 
         public ToolsManager(IProcessRunner processRunner)
@@ -71,12 +222,18 @@ namespace SwiftGrab.Services
         /// <summary>
         /// Checks if yt-dlp is installed and available.
         /// </summary>
-        public bool IsYtDlpAvailable => File.Exists(YtDlpPath) && new FileInfo(YtDlpPath).Length > 0;
+        public bool IsYtDlpAvailable => IsUsable(YtDlpPath);
+
+        /// <summary>Checks if aria2, the backup engine for files and torrents, is available.</summary>
+        public bool IsAria2Available => IsUsable(Aria2Path);
+
+        /// <summary>Checks if Deno, which yt-dlp needs for full YouTube format lists, is available.</summary>
+        public bool IsDenoAvailable => IsUsable(DenoPath);
 
         /// <summary>
         /// Checks if FFmpeg is installed and available.
         /// </summary>
-        public bool IsFFmpegAvailable => File.Exists(FFmpegPath) && new FileInfo(FFmpegPath).Length > 0;
+        public bool IsFFmpegAvailable => IsUsable(FFmpegPath);
 
         /// <summary>
         /// Checks if all required tools are available.
@@ -89,6 +246,11 @@ namespace SwiftGrab.Services
         public async Task EnsureToolsAsync(CancellationToken cancellationToken = default)
         {
             await EnsureYtDlpAsync(cancellationToken).ConfigureAwait(false);
+            await EnsureFFmpegAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task EnsureFFmpegAsync(CancellationToken cancellationToken)
+        {
             await _installGate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
@@ -111,13 +273,26 @@ namespace SwiftGrab.Services
         private async Task InstallYtDlpAsync(CancellationToken cancellationToken)
         {
             Directory.CreateDirectory(ToolsPath);
-            var temporary = YtDlpPath + ".tmp";
+            var temporary = LocalYtDlpPath + ".tmp";
             StatusChanged?.Invoke(this, "Downloading yt-dlp...");
 
             try
             {
-                await DownloadWithRetryAsync(YtDlpUrl, temporary, "yt-dlp", cancellationToken);
-                File.Move(temporary, YtDlpPath, overwrite: true);
+                foreach (var url in new[] { YtDlpUrl, YtDlpNightlyUrl })
+                {
+                    try
+                    {
+                        await DownloadWithRetryAsync(url, temporary, "yt-dlp", cancellationToken);
+                        var sums = await DownloadTextAsync(url[..(url.LastIndexOf('/') + 1)] + "SHA2-256SUMS", cancellationToken);
+                        await VerifySha256Async(temporary, FindSha256(sums, "yt-dlp.exe"), "yt-dlp", cancellationToken);
+                        break;
+                    }
+                    catch (Exception ex) when (url == YtDlpUrl && !cancellationToken.IsCancellationRequested)
+                    {
+                        StatusChanged?.Invoke(this, $"yt-dlp download failed ({ex.Message}), trying the nightly build...");
+                    }
+                }
+                File.Move(temporary, LocalYtDlpPath, overwrite: true);
                 StatusChanged?.Invoke(this, "yt-dlp downloaded successfully!");
             }
             catch (Exception ex)
@@ -151,32 +326,26 @@ namespace SwiftGrab.Services
                 var downloaded = false;
                 Exception? lastException = new InvalidOperationException("No download URLs available");
 
-                foreach (var url in new[] { FFmpegUrl, FFmpegFallbackUrl })
+                foreach (var url in new[] { FFmpegUrl, FFmpegFallbackUrl, FFmpegSecondFallbackUrl })
                 {
                     try
                     {
                         await DownloadWithRetryAsync(url, tempZipPath, "FFmpeg", cancellationToken);
+                        StatusChanged?.Invoke(this, "Extracting FFmpeg...");
+                        await ExtractFFmpegAsync(tempZipPath, cancellationToken);
                         downloaded = true;
                         break;
                     }
                     catch (OperationCanceledException) { throw; }
-                    catch (Exception ex) when (url == FFmpegUrl)
+                    catch (Exception ex)
                     {
                         lastException = ex;
-                        StatusChanged?.Invoke(this, $"Primary FFmpeg URL failed ({ex.Message}), trying fallback...");
-                    }
-                    catch (Exception ex) when (url == FFmpegFallbackUrl)
-                    {
-                        lastException = ex;
+                        StatusChanged?.Invoke(this, $"FFmpeg download failed ({ex.Message}), trying another source...");
                     }
                 }
 
                 if (!downloaded)
                     throw lastException;
-
-                // Extract FFmpeg
-                StatusChanged?.Invoke(this, "Extracting FFmpeg...");
-                await ExtractFFmpegAsync(tempZipPath, cancellationToken);
 
                 StatusChanged?.Invoke(this, "FFmpeg installed successfully!");
             }
@@ -208,7 +377,7 @@ namespace SwiftGrab.Services
                     await DownloadWithProgressAsync(url, destination, toolName, cancellationToken);
                     return;
                 }
-                catch (HttpRequestException ex) when (attempt < MaxDownloadRetries && IsTransientError(ex))
+                catch (Exception ex) when (attempt < MaxDownloadRetries && IsTransientError(ex))
                 {
                     attempt++;
                     var backoffSeconds = Math.Min(
@@ -287,25 +456,17 @@ namespace SwiftGrab.Services
         }
 
         /// <summary>
-        /// Determines if an HTTP error is transient and should be retried.
+        /// Determines if a download error is worth retrying: everything except a clear refusal
+        /// by the server or a local problem such as a full disk.
         /// </summary>
-        private static bool IsTransientError(HttpRequestException ex)
+        internal static bool IsTransientError(Exception ex) => ex switch
         {
-            // Timeout errors are transient
-            if (ex.InnerException is TimeoutException)
-                return true;
-
-            // HttpRequestException with no inner exception but contains timeout keywords
-            if (ex.Message.Contains("timeout", StringComparison.OrdinalIgnoreCase) ||
-                ex.Message.Contains("timed out", StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            // Socket errors are typically transient
-            if (ex.InnerException?.GetType().Name.Contains("SocketException") ?? false)
-                return true;
-
-            return false;
-        }
+            TimeoutException => true,
+            HttpRequestException { StatusCode: { } status } => (int)status >= 500 || (int)status is 408 or 429,
+            HttpRequestException => true,
+            IOException io => (io.HResult & 0xFFFF) is not (0x70 or 0x27),
+            _ => false
+        };
 
         private static void CleanupTempFile(string filePath)
         {
@@ -343,12 +504,12 @@ namespace SwiftGrab.Services
 
                     if (fileName.Equals("ffmpeg.exe", StringComparison.OrdinalIgnoreCase))
                     {
-                        entry.ExtractToFile(FFmpegPath, overwrite: true);
+                        entry.ExtractToFile(Path.Combine(ToolsPath, "ffmpeg.exe"), overwrite: true);
                         foundFFmpeg = true;
                     }
                     else if (fileName.Equals("ffprobe.exe", StringComparison.OrdinalIgnoreCase))
                     {
-                        entry.ExtractToFile(FFprobePath, overwrite: true);
+                        entry.ExtractToFile(Path.Combine(ToolsPath, "ffprobe.exe"), overwrite: true);
                         foundFFprobe = true;
                     }
                     else if (fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
@@ -378,13 +539,17 @@ namespace SwiftGrab.Services
         /// <summary>
         /// Updates yt-dlp to the latest version.
         /// </summary>
-        public async Task UpdateYtDlpAsync(CancellationToken cancellationToken = default)
+        /// <returns>False when the update could not be completed. The existing copy stays usable.</returns>
+        public async Task<bool> UpdateYtDlpAsync(CancellationToken cancellationToken = default)
         {
             if (!IsYtDlpAvailable)
             {
                 await DownloadYtDlpAsync(cancellationToken);
-                return;
+                return true;
             }
+            await EnsureYtDlpAsync(cancellationToken).ConfigureAwait(false);
+            // The file must not be replaced twice at the same time.
+            await _installGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
             StatusChanged?.Invoke(this, "Updating yt-dlp...");
 
@@ -396,10 +561,14 @@ namespace SwiftGrab.Services
                 // exits - a guaranteed permanent hang.
                 var run = await _processRunner.RunAsync(
                     new ProcessStartInfo { FileName = YtDlpPath, Arguments = "-U" },
+                    timeoutSeconds: 180,
                     cancellationToken: cancellationToken).ConfigureAwait(false);
 
+                // yt-dlp leaves the file untouched when it is already current. Without this the
+                // age check would start an update before every single download.
                 if (run.ExitCode == 0)
                 {
+                    try { File.SetLastWriteTimeUtc(YtDlpPath, DateTime.UtcNow); } catch (IOException) { }
                     StatusChanged?.Invoke(this, "yt-dlp updated successfully!");
                 }
                 else
@@ -407,6 +576,7 @@ namespace SwiftGrab.Services
                     StatusChanged?.Invoke(this,
                         $"yt-dlp update failed: {string.Join('\n', run.StdErr)}");
                 }
+                return run.ExitCode == 0;
             }
             catch (OperationCanceledException)
             {
@@ -415,7 +585,9 @@ namespace SwiftGrab.Services
             catch (Exception ex)
             {
                 StatusChanged?.Invoke(this, $"Failed to update yt-dlp: {ex.Message}");
+                return false;
             }
+            finally { _installGate.Release(); }
         }
 
         /// <summary>
@@ -474,9 +646,8 @@ namespace SwiftGrab.Services
         /// </summary>
         /// <remarks>
         /// <see cref="IsYtDlpAvailable"/> only checks that the file exists and is non-empty,
-        /// which a truncated or corrupt download passes. Executing --version is the only
-        /// reliable cheap check available: yt-dlp publishes no signed release and its asset
-        /// name is always "yt-dlp.exe", so there is no stable hash to pin against.
+        /// which a corrupt file passes. Downloads are verified against published checksums;
+        /// executing --version also covers files damaged or blocked after installation.
         /// </remarks>
         public async Task<ToolHealthReport> DiagnoseAsync(CancellationToken cancellationToken = default)
         {
@@ -525,7 +696,23 @@ namespace SwiftGrab.Services
                 }
             }
 
+            (report.Aria2Status, report.Aria2Version) = await ProbeAsync(Aria2Path, cancellationToken).ConfigureAwait(false);
+            (report.DenoStatus, report.DenoVersion) = await ProbeAsync(DenoPath, cancellationToken).ConfigureAwait(false);
+
             return report;
+        }
+
+        private async Task<(ToolStatus Status, string? Version)> ProbeAsync(string path, CancellationToken cancellationToken)
+        {
+            if (!File.Exists(path)) return (ToolStatus.Missing, null);
+            if (SafeFileLength(path) == 0) return (ToolStatus.Corrupt, null);
+            try
+            {
+                var run = await _processRunner.RunAsync(new ProcessStartInfo { FileName = path, Arguments = "--version" },
+                    timeoutSeconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false);
+                return run.ExitCode == 0 ? (ToolStatus.Ready, run.StdOut.FirstOrDefault()?.Trim()) : (ToolStatus.NotExecutable, null);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { return (ToolStatus.NotExecutable, null); }
         }
 
         private static long SafeFileLength(string path)
@@ -596,6 +783,14 @@ namespace SwiftGrab.Services
         /// <summary>Resolved FFmpeg path.</summary>
         public string FFmpegPath { get; set; } = string.Empty;
 
+        /// <summary>aria2 health. It is the backup engine for files and torrents.</summary>
+        public ToolStatus Aria2Status { get; set; } = ToolStatus.Missing;
+        public string? Aria2Version { get; set; }
+
+        /// <summary>Deno health. yt-dlp needs it for full YouTube format lists.</summary>
+        public ToolStatus DenoStatus { get; set; } = ToolStatus.Missing;
+        public string? DenoVersion { get; set; }
+
         /// <summary>yt-dlp health.</summary>
         public ToolStatus YtDlpStatus { get; set; } = ToolStatus.Missing;
 
@@ -614,9 +809,9 @@ namespace SwiftGrab.Services
         /// <summary>Size of the FFmpeg binary in bytes, or 0.</summary>
         public long FFmpegSizeBytes { get; set; }
 
-        /// <summary>True when both tools are usable.</summary>
-        public bool AllReady =>
-            YtDlpStatus == ToolStatus.Ready && FFmpegStatus == ToolStatus.Ready;
+        /// <summary>True when every tool is usable.</summary>
+        public bool AllReady => YtDlpStatus == ToolStatus.Ready && FFmpegStatus == ToolStatus.Ready &&
+            Aria2Status == ToolStatus.Ready && DenoStatus == ToolStatus.Ready;
 
         /// <summary>Human-readable multi-line summary suitable for the clipboard.</summary>
         public string ToDisplayString() =>
@@ -631,6 +826,8 @@ namespace SwiftGrab.Services
                         path    : {FFmpegPath}
                         version : {FFmpegVersion ?? "(unavailable)"}
                         size    : {FFmpegSizeBytes:N0} bytes
+            aria2    : {Aria2Status} {Aria2Version}
+            Deno     : {DenoStatus} {DenoVersion}
 
             Overall  : {(AllReady ? "READY" : "ATTENTION REQUIRED")}
             """;
