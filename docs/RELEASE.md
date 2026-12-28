@@ -29,7 +29,7 @@ This publishes the application, downloads yt-dlp, FFmpeg, Deno and aria2 with ch
 
 The installer needs no administrator rights. It runs `SwiftGrab.exe --register-browser`, and `--unregister-browser` on removal. The files are not code-signed, so Windows SmartScreen can warn about them.
 
-The **Windows build** workflow in GitHub Actions runs the same script, tests with the packaged tools, installs and removes the result, and offers the files as run artifacts. To publish a release, set the version in `SwiftGrab.csproj` and push a matching tag such as `v4.0.0`. The workflow then attaches the tested files and their SHA-256 values to a GitHub release. Only x64 is packaged, because the tools are x64.
+The **Windows build** workflow in GitHub Actions runs the same script, tests with the packaged tools, installs and removes the result, and offers the files as run artifacts. To publish a release, set the version in `SwiftGrab.csproj` and push a matching tag such as `v4.0.0`, or publish a release with that new tag on GitHub. The workflow then attaches the tested files and their SHA-256 values to a GitHub release. Only x64 is packaged, because the tools are x64.
 
 ## Publish the standalone EXE
 

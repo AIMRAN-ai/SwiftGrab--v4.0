@@ -112,5 +112,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd release && sha256sum --check SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --latest \
-            --title "SwiftGrab ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE-NOTES.md
+          title="SwiftGrab ${GITHUB_REF_NAME#v}"
+          # Publishing on the website creates the tag and an empty release first.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file docs/RELEASE-NOTES.md --latest
+          else
+            gh release create "$GITHUB_REF_NAME" release/* --verify-tag --latest --title "$title" --notes-file docs/RELEASE-NOTES.md
+          fi
