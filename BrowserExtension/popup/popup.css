@@ -768,6 +768,8 @@ body {
 
 /* Quality Options */
 .quality-options {
+    max-height: 300px;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -844,3 +846,19 @@ body {
 .fade-in {
     animation: fadeIn 0.2s ease;
 }
+
+.popup-toast {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 300;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #2D2D4A;
+    color: #FFFFFF;
+    font-size: 12px;
+}
+
+.popup-toast.success { background: #00B890; color: #0D0D15; }
+.popup-toast.error { background: #B91C1C; }

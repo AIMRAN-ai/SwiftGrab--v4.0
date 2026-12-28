@@ -1,79 +1,29 @@
 # SwiftGrab Browser Extension
 
-This extension integrates SwiftGrab with Chrome and Edge browsers to automatically capture and accelerate downloads.
+Sends downloads, videos and torrents from Chrome, Edge, Brave and other Chromium browsers to SwiftGrab.
 
-## Installation
+## Install
 
-### Step 1: Load the Extension
+1. Install SwiftGrab, or start `SwiftGrab.exe` once. This lets the browser open SwiftGrab later.
+2. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and select this folder. Browsers do not let other programs do this step.
+4. Reload pages that were already open.
 
-**For Chrome:**
-1. Open `chrome://extensions/`
-2. Enable "Developer mode" (toggle in top right)
-3. Click "Load unpacked"
-4. Select this `BrowserExtension` folder
-5. Note the **Extension ID** (shown under the extension name)
+If you move `SwiftGrab.exe`, start it once from the new place.
 
-**For Edge:**
-1. Open `edge://extensions/`
-2. Enable "Developer mode" (toggle in left sidebar)
-3. Click "Load unpacked"
-4. Select this `BrowserExtension` folder
-5. Note the **Extension ID**
+## Use
 
-### Step 2: Register Native Messaging Host
+- **Videos:** point at a video and click the green button. SwiftGrab opens and downloads the quality shown on it. The small arrow offers other qualities, MP3 and M4A. Change the default in the popup settings.
+- **Files:** click a download as usual. The browser waits until SwiftGrab accepts it.
+- **Torrents:** click a magnet link or a `.torrent` file.
+- **Anything else:** right-click a link, video, picture or page, or use the popup.
 
-Run SwiftGrab with these commands to register the native host:
+## When something stays in the browser
 
-**For Chrome:**
-```
-SwiftGrab.exe --register-native-host chrome YOUR_EXTENSION_ID
-```
-
-**For Edge:**
-```
-SwiftGrab.exe --register-native-host edge YOUR_EXTENSION_ID
-```
-
-Replace `YOUR_EXTENSION_ID` with the ID from Step 1.
-
-### Step 3: Register URL Protocol (Optional)
-
-To enable "Download with SwiftGrab" context menu and `swiftgrab://` URLs:
-
-```
-SwiftGrab.exe --register-protocol
-```
-
-This may require administrator privileges.
-
-## How It Works
-
-1. When you start a download in the browser, the extension intercepts it
-2. Large files (1MB+) with common extensions are sent to SwiftGrab
-3. SwiftGrab accelerates the download using multiple connections
-4. Small files continue downloading normally in the browser
-
-## Supported File Types
-
-- **Archives:** .zip, .rar, .7z, .tar, .gz
-- **Executables:** .exe, .msi, .dmg, .pkg
-- **Video:** .mp4, .mkv, .avi, .mov, .wmv
-- **Audio:** .mp3, .flac, .wav, .aac
-- **Documents:** .pdf, .doc, .docx, .xls, .xlsx
-- **Disk Images:** .iso, .img, .bin
+SwiftGrab never receives your cookies. The extension first checks that a file is available without them. Files behind a login therefore continue in the browser. Ordinary downloads also continue there when SwiftGrab cannot start.
 
 ## Troubleshooting
 
-### Extension not intercepting downloads
-- Make sure the extension is enabled
-- Check that the native host is registered
-- Look for errors in `chrome://extensions/` or browser console
-
-### Native messaging errors
-- Verify the native host manifest path is correct
-- Check that SwiftGrab.exe is in the expected location
-- Run `SwiftGrab.exe --native-host` manually to test
-
-### Protocol URLs not working
-- Run the protocol registration with administrator privileges
-- Check Windows Registry: `HKEY_CLASSES_ROOT\swiftgrab`
+- **SwiftGrab does not open:** start it once by hand, then try again. Its browser integration setting must be on.
+- **The browser asks whether to open SwiftGrab:** the helper was not found and the extension used a `swiftgrab://` link instead. Allow it. Starting SwiftGrab once restores the helper.
+- **The Microsoft Store (MSIX) package** cannot register the helper, so it always uses the `swiftgrab://` link.

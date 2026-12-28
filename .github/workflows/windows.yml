@@ -1,0 +1,80 @@
+# Tests SwiftGrab on Windows and builds the complete package.
+# The finished files are under "Artifacts" at the bottom of each run.
+name: Windows build
+
+on:
+  push:
+    paths-ignore: ['**/*.md', 'swiftgrab_engine/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Extension tests
+        run: node --test SwiftGrab.Tests/extension.test.cjs
+
+      - name: Install Inno Setup
+        run: if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --yes --no-progress }
+
+      - name: Build the package
+        run: .\build\Build-Complete-Package.ps1
+
+      - name: Tests with the packaged tools
+        run: |
+          dotnet build SwiftGrab.Tests\SwiftGrab.Tests.csproj -c Release
+          if ($LASTEXITCODE) { exit 1 }
+          $tests = (Get-ChildItem . -Recurse -Filter SwiftGrab.Tests.dll | Where-Object FullName -match '\\bin\\' | Select-Object -First 1).DirectoryName
+          Copy-Item artifacts\package\*\tools $tests -Recurse -Force
+          dotnet test SwiftGrab.Tests\SwiftGrab.Tests.csproj -c Release --no-build --filter "Category!=Live" --logger "console;verbosity=normal"
+
+      - name: Install, check every window, uninstall
+        run: |
+          function Invoke-Program($file, $arguments) {
+            $process = Start-Process $file $arguments -Wait -PassThru
+            if ($process.ExitCode) { throw "$file $arguments ended with $($process.ExitCode)" }
+          }
+          $key = 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.swiftgrab.downloader'
+          $folder = "$env:LOCALAPPDATA\Programs\SwiftGrab"
+          Invoke-Program (Get-Item artifacts\installer\*.exe).FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+          $manifest = Get-Content (Get-ItemProperty $key).'(default)' -Raw | ConvertFrom-Json
+          if ($manifest.path -ne "$folder\SwiftGrab.exe") { throw "The browser would start $($manifest.path)" }
+          Invoke-Program "$folder\SwiftGrab.exe" '--check-ui'
+          Invoke-Program "$folder\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES'
+          if (Test-Path $key) { throw 'The browser registration was left behind' }
+
+      - name: Real YouTube download (information only, YouTube blocks many servers)
+        continue-on-error: true
+        env:
+          SWIFTGRAB_VIDEO_CHECK: '1'
+        run: dotnet test SwiftGrab.Tests\SwiftGrab.Tests.csproj -c Release --no-build --filter "Category=Live" --logger "console;verbosity=normal"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: SwiftGrab-installer
+          path: artifacts/installer/*.exe
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: SwiftGrab-portable-with-extension
+          path: artifacts/package/
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: SwiftGrab-extension
+          path: BrowserExtension/

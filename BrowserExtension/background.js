@@ -2,15 +2,14 @@
 // Works with Chrome, Edge, and other Chromium browsers
 // Supports: Direct downloads, YouTube, HLS/M3U8, DASH/MPD
 const BRIDGE_URL = "http://127.0.0.1:19615";
+// Small helper that SwiftGrab registers with the browser. It can start the app when it is closed.
+const NATIVE_HOST = "com.swiftgrab.downloader";
 
 // Extension settings (loaded from storage)
 let extensionSettings = {
     autoIntercept: true,
     minFileSize: 0 // MB — 0 means intercept all files by default
 };
-
-// Track if SwiftGrab is connected (checked periodically)
-let swiftGrabConnected = false;
 
 // Current icon style synced from the app (aqua|sunset|cosmic|classic)
 let currentIconStyle = 'aqua';
@@ -49,21 +48,37 @@ const INTERCEPT_EXTENSIONS = [
     '.dat', '.bin', '.pak', '.bak'
 ];
 
-// Video hosting patterns
+// Pages whose address identifies the video. For these the page address beats any media address,
+// because it gives SwiftGrab every quality and the sound track.
 const VIDEO_PATTERNS = [
-    /youtube(?:-nocookie)?\.com\/(watch|embed|live|shorts)/i,
+    /youtube(?:-nocookie)?\.com\/(watch|embed|live|shorts|playlist|clip)/i,
     /youtu\.be\//i,
-    /vimeo\.com\/\d+/i,
-    /dailymotion\.com\/video/i,
-    /facebook\.com\/.*\/videos/i,
-    /twitter\.com\/.*\/status.*video/i,
-    /instagram\.com\/.*\/p\//i,
-    /tiktok\.com\/@.*\/video/i,
-    /twitch\.tv\/videos/i
+    /vimeo\.com\/(?:video\/|channels\/[^/]+\/|showcase\/\d+\/video\/)?\d+/i,
+    /dailymotion\.com\/(?:embed\/)?video|dai\.ly\//i,
+    /facebook\.com\/(?:.*\/videos|watch|reel|plugins\/video|share\/[vr]\/)|fb\.watch\//i,
+    /(?:^|[/.])(?:twitter|x)\.com\/.*\/status\//i,
+    /instagram\.com\/(?:[^/]+\/)?(?:p|reels?|tv)\//i,
+    /tiktok\.com\/(?:@.*\/video|t\/|embed)/i,
+    /twitch\.tv\/(?:videos|[^/]+\/clip)|clips\.twitch\.tv\//i,
+    /reddit\.com\/r\/[^/]+\/comments/i,
+    /bilibili\.com\/(?:video|bangumi)|b23\.tv\//i,
+    /streamable\.com\/\w+/i,
+    /rumble\.com\/(?:v|embed)/i,
+    /bitchute\.com\/(?:video|embed)/i,
+    /soundcloud\.com\/[^/]+\/[^/]+/i
 ];
 
-// Captured video streams on current pages
+// Streams that pages requested, by tab. The browser stops this script when it is idle,
+// so they are also kept in session storage.
 const capturedStreams = new Map();
+const streamsReady = Promise.resolve(chrome.storage.session?.get('streams')).then(saved => {
+    for (const [tab, streams] of Object.entries(saved?.streams ?? {}))
+        if (!capturedStreams.has(Number(tab))) capturedStreams.set(Number(tab), streams);
+}).catch(() => {});
+
+function saveStreams() {
+    chrome.storage.session?.set({ streams: Object.fromEntries(capturedStreams) }).catch(() => {});
+}
 
 // ── Initialization ──────────────────────────────────────────────
 
@@ -72,74 +87,19 @@ const settingsReady = chrome.storage.sync.get('settings').then(({settings}) => {
     Object.assign(extensionSettings, settings);
 });
 
-// Check SwiftGrab connection status with adaptive polling
-let connectionCheckInterval = 15000; // Start at 15 seconds
-const MIN_CHECK_INTERVAL = 5000;     // 5s when connected (fast sync)
-const MAX_CHECK_INTERVAL = 60000;    // 60s when disconnected (reduce noise)
-
-// Current app telemetry received from AI engine
-let appTelemetry = {
-    systemHealth: 100,
-    networkQuality: 100,
-    isAcceptingDownloads: true,
-    healthSummary: 'healthy',
-    recommendedPollInterval: 5000
-};
-
+// Keep the badge and icon in step with the app while this script is awake.
 async function checkConnection() {
+    let interval = 60000;
     try {
         const data = await bridgeFetch('/api/ping');
-        const wasConnected = swiftGrabConnected;
-        swiftGrabConnected = data && data.status === 'ok';
-
-        // Adaptive polling: use AI-recommended interval when connected
-        if (swiftGrabConnected) {
-            swiftGrabConnected = false;
-            swiftGrabConnected = false;
-            // Sync AI telemetry from the app
-            if (data.systemHealth !== undefined) {
-                appTelemetry.systemHealth = data.systemHealth;
-                appTelemetry.networkQuality = data.networkQuality || 100;
-                appTelemetry.isAcceptingDownloads = data.isAcceptingDownloads !== false;
-                appTelemetry.healthSummary = data.healthSummary || 'healthy';
-            }
-
-            // Use AI-recommended poll interval, or default
-            connectionCheckInterval = data.recommendedPollInterval || MIN_CHECK_INTERVAL;
-
-            // Sync extension icon with app's selected icon style
-            if (data.iconStyle && data.iconStyle !== currentIconStyle) {
-                applyExtensionIcon(data.iconStyle);
-            }
-
-            // Update badge based on app health
-            if (appTelemetry.healthSummary === 'critical') {
-                chrome.action.setBadgeText({ text: '⚠' });
-                chrome.action.setBadgeBackgroundColor({ color: '#F59E0B' });
-            } else {
-                chrome.action.setBadgeText({ text: '' });
-            }
+        if (data?.status === 'ok') {
+            interval = data.recommendedPollInterval || 15000;
+            if (data.iconStyle && data.iconStyle !== currentIconStyle) applyExtensionIcon(data.iconStyle);
+            chrome.action.setBadgeText({ text: '' });
         }
-
-        // Log connection state changes
-        if (swiftGrabConnected !== wasConnected) {
-            console.log(`SwiftGrab: Connection ${swiftGrabConnected ? 'established ✓' : 'lost ✗'}`);
-            // Update extension icon badge
-            chrome.action.setBadgeText({ text: swiftGrabConnected ? '' : '!' });
-            chrome.action.setBadgeBackgroundColor({ color: '#EF4444' });
-        }
-    } catch (e) {
-        if (swiftGrabConnected) {
-            console.log('SwiftGrab: Connection lost');
-            chrome.action.setBadgeText({ text: '!' });
-            chrome.action.setBadgeBackgroundColor({ color: '#EF4444' });
-        }
-    }
-
-    setTimeout(checkConnection, connectionCheckInterval);
+    } catch { /* Closed. The next download starts it. */ }
+    setTimeout(checkConnection, interval);
 }
-
-// Initial connection check
 checkConnection();
 
 
@@ -195,14 +155,59 @@ async function bridgeFetch(endpoint, body = {}) {
     return response.json();
 }
 
-async function sendToSwiftGrab(message) {
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function isRunning() {
+    try { return (await bridgeFetch('/api/ping')).status === 'ok'; } catch { return false; }
+}
+
+async function waitUntilRunning(seconds) {
+    for (let i = 0; i < seconds * 2; i++) {
+        if (await isRunning()) return true;
+        await delay(500);
+    }
+    return false;
+}
+
+let starting = null;
+
+/** Starts SwiftGrab through its helper when it is closed. Simultaneous requests share one start. */
+function ensureRunning() {
+    return starting ??= (async () => {
+        if (await isRunning()) return true;
+        try {
+            const reply = await chrome.runtime.sendNativeMessage(NATIVE_HOST, { action: 'launch' });
+            if (reply?.status !== 'ok') return false;
+        } catch { return false; } // The helper is not registered.
+        return waitUntilRunning(30);
+    })().finally(() => { starting = null; });
+}
+
+/**
+ * Hands one download to SwiftGrab.
+ * clickedTab is set only when a person asked for this download. Then a swiftgrab:// link, for which
+ * the browser may ask permission, is the second way to start the app.
+ */
+async function sendToSwiftGrab(message, clickedTab) {
     const url = message.url || message.pageUrl;
     const video = message.type === 'video' || isVideoPage(url) || isStreamingManifest(url);
-    const reply = await bridgeFetch(video ? '/api/video' : '/api/download', {
-        url, quality: message.quality, mime: message.mime
-    });
-    if (reply.status !== 'ok') throw new Error(reply.message || 'Download not accepted');
-    return reply;
+    const job = {
+        url, quality: message.quality, mime: message.mime, mediaUrl: message.mediaUrl,
+        referrer: message.referrer !== url ? message.referrer : undefined,
+        title: message.title, userAgent: message.userAgent
+    };
+    if (await ensureRunning()) {
+        const reply = await bridgeFetch(video ? '/api/video' : '/api/download', job);
+        if (reply.status !== 'ok') throw new Error(reply.message || 'Download not accepted');
+        return reply;
+    }
+    if (clickedTab === undefined) throw new Error('SwiftGrab is not running');
+
+    const fields = Object.entries({ ...job, kind: video ? 'video' : undefined }).filter(([, value]) => value);
+    // The link carries the whole request, so it must not be posted again afterwards.
+    await chrome.tabs.update(clickedTab, { url: 'swiftgrab://download?' + new URLSearchParams(fields) });
+    if (!await waitUntilRunning(20)) throw new Error('SwiftGrab did not open. Install it, or open it once, then try again.');
+    return { status: 'ok' };
 }
 
 // ── Download Interception ───────────────────────────────────────
@@ -293,17 +298,49 @@ function isVideoPage(url) {
 
 // Check if URL is a streaming manifest
 function isStreamingManifest(url) {
-    const lowerUrl = url.toLowerCase();
-    return lowerUrl.includes('.m3u8') || lowerUrl.includes('.mpd') || 
-           lowerUrl.includes('/manifest') || lowerUrl.includes('master.m3u8');
+    return /\.(?:m3u8|mpd|ism)(?:[/?#]|$)/i.test(url) || /\/manifest(?:[/?#(]|$)/i.test(url);
 }
 
-function sendVideoRequest(info) {
-    const source = [info.iframeSrc, info.src, info.url, info.pageUrl].find(value => /^https?:/i.test(value));
-    const url = isVideoPage(info.pageUrl || '') ? info.pageUrl : source;
-    const quality = ({ '8K': '4320p', '4K': '2160p', '2K': '1440p' })[info.quality] || info.quality;
-    return sendToSwiftGrab({ type: 'video', url, quality });
+/** Chooses the address that gives SwiftGrab the most to work with, and a second one to fall back to. */
+async function sendVideoRequest(info, tabId) {
+    await streamsReady;
+    const web = value => /^https?:/i.test(value || '') ? value : undefined;
+    const page = web(info.pageUrl) || web(info.url);
+    const streams = capturedStreams.get(tabId) || [];
+    // Players load the list of all qualities first. Later requests are for a single quality.
+    const captured = (streams.find(stream => /master/i.test(stream.url)) || streams[0])?.url;
+    const media = web(info.src) || captured;
+
+    let url;
+    if (page && isVideoPage(page)) url = page;
+    else if (web(info.iframeSrc)) url = info.iframeSrc;
+    // With several videos on an unknown page, the page address could give a different one.
+    else if (web(info.src) && !info.onlyVideo) url = info.src;
+    else url = page || media;
+    if (!url) throw new Error('No downloadable video found');
+
+    return sendToSwiftGrab({
+        type: 'video', url, quality: info.quality, title: info.title,
+        mediaUrl: media !== url && !isVideoPage(url) ? media : undefined, referrer: page
+    }, tabId);
 }
+
+/**
+ * True when the file can be fetched without the browser's cookies. SwiftGrab never receives cookies,
+ * so files behind a login must stay with the browser.
+ */
+async function isPublicFile(url) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 8000);
+    try {
+        const response = await fetch(url, { method: 'GET', credentials: 'omit', cache: 'no-store', signal: stop.signal });
+        return response.ok && !/^(?:text\/html|application\/xhtml)/i.test(response.headers.get('content-type') || '');
+    } catch { return false; } finally {
+        clearTimeout(timer);
+        stop.abort(); // Only the headers matter.
+    }
+}
+
 // ── DOWNLOAD INTERCEPTION: onCreated — intercepts actual file downloads after MIME is known ──
 chrome.downloads.onCreated.addListener(async (downloadItem) => {
     await settingsReady;
@@ -311,32 +348,29 @@ chrome.downloads.onCreated.addListener(async (downloadItem) => {
     const fileSize = downloadItem.totalBytes || downloadItem.fileSize || 0;
     const mime = downloadItem.mime || '';
 
-    // Check if we should intercept (MIME type is reliable here)
-    if (!shouldIntercept(url, fileSize, mime)) {
+    if (downloadItem.byExtensionId || (downloadItem.state && downloadItem.state !== 'in_progress') ||
+        !shouldIntercept(url, fileSize, mime)) return;
+
+    // The browser waits while SwiftGrab starts, and carries on if SwiftGrab cannot take the file.
+    try { await chrome.downloads.pause(downloadItem.id); }
+    catch { return; } // Already finished.
+    try {
+        if (!await isPublicFile(url)) throw new Error('This file needs the browser');
+        await sendToSwiftGrab({ url, mime, referrer: downloadItem.referrer || undefined,
+            userAgent: globalThis.navigator?.userAgent });
+    } catch (error) {
+        console.log('SwiftGrab: Left to the browser:', error.message);
+        await chrome.downloads.resume(downloadItem.id).catch(() => {});
         return;
     }
-
-    try {
-        const response = await sendToSwiftGrab({url, mime});
-
-        if (response && response.status === 'ok') {
-            try {
-                await chrome.downloads.cancel(downloadItem.id);
-                console.log('SwiftGrab: Browser download canceled, SwiftGrab handling it');
-            } catch (e) {
-                console.error('SwiftGrab: Failed to cancel browser download:', e);
-            }
-        }
-    } catch (error) {
-        console.error('SwiftGrab: Interception failed:', error);
-    }
+    await chrome.downloads.cancel(downloadItem.id).catch(() => {});
+    await chrome.downloads.erase({ id: downloadItem.id }).catch(() => {});
 });
 
 // Listen for web requests to capture streaming manifests
 chrome.webRequest.onBeforeRequest.addListener(
     (details) => {
-        if (isStreamingManifest(details.url)) {
-            console.log('SwiftGrab: Captured streaming manifest:', details.url);
+        if (details.tabId >= 0 && isStreamingManifest(details.url)) {
 
             // Store by tab ID
             if (!capturedStreams.has(details.tabId)) {
@@ -350,6 +384,7 @@ chrome.webRequest.onBeforeRequest.addListener(
                 type: details.url.includes('.m3u8') ? 'hls' : 'dash',
                 timestamp: Date.now()
             });
+            saveStreams();
         }
     },
     { urls: ["<all_urls>"] },
@@ -358,10 +393,10 @@ chrome.webRequest.onBeforeRequest.addListener(
 
 // Clean up captured streams when tab is closed
 chrome.tabs.onUpdated.addListener((id, change) => {
-    if (change.url) capturedStreams.delete(id);
+    if (change.url && capturedStreams.delete(id)) saveStreams();
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
-    capturedStreams.delete(tabId);
+    if (capturedStreams.delete(tabId)) saveStreams();
 });
 
 // Handle messages from content scripts or popup
@@ -369,28 +404,32 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     // Get video streams for current tab
     if (message.action === 'getVideoStreams' || message.type === 'getVideoStreams') {
         const tabId = sender.tab?.id || message.tabId;
-        const streams = capturedStreams.get(tabId) || [];
-        sendResponse({ streams });
+        streamsReady.then(() => sendResponse({ streams: capturedStreams.get(tabId) || [] }));
         return true;
     }
 
     // Get page videos for popup
     if (message.type === 'getPageVideos') {
-        const streams = capturedStreams.get(message.tabId) || [];
-        const videos = streams.map((stream, index) => ({
-            title: `Video ${index + 1}`,
-            url: stream.url,
-            type: stream.type,
-            hlsUrl: stream.type === 'hls' ? stream.url : '',
-            dashUrl: stream.type === 'dash' ? stream.url : ''
+        streamsReady.then(() => sendResponse({
+            videos: (capturedStreams.get(message.tabId) || []).map((stream, index) => ({
+                title: `Stream ${index + 1}`, src: stream.url, type: stream.type
+            }))
         }));
-        sendResponse({ videos });
         return true;
     }
 
     // Download video with quality
     if (message.action === 'downloadVideo') {
-        sendVideoRequest(message.videoInfo)
+        sendVideoRequest(message.videoInfo, sender.tab?.id ?? message.tabId)
+            .then(response => sendResponse({ success: true, response }))
+            .catch(error => sendResponse({ success: false, error: error.message }));
+        return true;
+    }
+
+    // A clicked magnet link, or an address typed into the popup
+    if (message.action === 'downloadUrl') {
+        sendToSwiftGrab({ url: message.url, title: message.title, referrer: message.referrer },
+            sender.tab?.id ?? message.tabId)
             .then(response => sendResponse({ success: true, response }))
             .catch(error => sendResponse({ success: false, error: error.message }));
         return true;
@@ -421,7 +460,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     // Open SwiftGrab app
     if (message.type === 'openApp') {
-        bridgeFetch('/api/open')
+        ensureRunning().then(() => bridgeFetch('/api/open'))
             .then(response => sendResponse(response))
             .catch(error => sendResponse({ error: error.message }));
         return true;
@@ -429,7 +468,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     // Open history
     if (message.type === 'openHistory') {
-        bridgeFetch('/api/history')
+        ensureRunning().then(() => bridgeFetch('/api/history'))
             .then(response => sendResponse(response))
             .catch(error => sendResponse({ error: error.message }));
         return true;
@@ -474,18 +513,16 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-    const video = ['swiftgrab-download-page-video', 'swiftgrab-download-video'].includes(info.menuItemId);
-    const url = info.linkUrl || (/^https?:/i.test(info.srcUrl) ? info.srcUrl : info.pageUrl);
+    const menu = info.menuItemId;
     try {
-        await sendToSwiftGrab({type: video ? 'video' : 'download', url});
+        await settingsReady;
+        const quality = extensionSettings.defaultQuality;
+        if (menu === 'swiftgrab-download-video' || menu === 'swiftgrab-download-page-video')
+            await sendVideoRequest({ src: info.srcUrl, pageUrl: info.frameUrl || info.pageUrl, title: tab?.title, quality }, tab?.id);
+        else
+            await sendToSwiftGrab({ url: info.linkUrl || info.srcUrl || info.pageUrl, referrer: info.pageUrl, quality }, tab?.id);
         chrome.action.setBadgeText({text: '✓'});
     } catch {
         chrome.action.setBadgeText({text: '!'});
     }
 });
-
-// Log when extension is loaded
-console.log('SwiftGrab v4.0 loaded');
-console.log('Bridge URL:', BRIDGE_URL);
-console.log('Intercepting extensions:', INTERCEPT_EXTENSIONS.join(', '));
-

@@ -4,6 +4,10 @@ SwiftGrab brings direct downloads, video links and torrents into one Windows des
 
 ![SwiftGrab main window with an empty queue, captured on Windows](docs/main.png)
 
+## Install
+
+Run the installer or unpack the complete package. Both contain SwiftGrab, yt-dlp, FFmpeg, aria2, Deno and the browser extension. Get them from the newest **Windows build** run on the Actions page, or [build them](docs/RELEASE.md#build-the-complete-package). Then load the extension as described in its [short guide](BrowserExtension/README.md).
+
 ## Run from source
 
 Use Windows 10 build 19041 or later, the .NET 10 SDK with WPF support and the .NET 10 Desktop Runtime. Run these commands in PowerShell on an x64 PC.
@@ -21,9 +25,9 @@ dotnet run --project .\SwiftGrab.csproj -c Release --no-launch-profile
 | File or magnet link | Choose **Add URL** and paste the link. |
 | Local torrent | Choose **Add Torrent** and select the .torrent file. |
 | Video page | Choose **Video**, paste the page URL and select an available format. |
-| Chrome or Edge | Enable browser integration in SwiftGrab. In the browser's extensions page, enable developer mode, choose **Load unpacked** and select the BrowserExtension folder. Open the popup to check the connection. |
+| Chrome or Edge | Load the [extension](BrowserExtension/README.md), then click a video button, a download or a magnet link. SwiftGrab opens and starts it. |
 
-Video downloads use yt-dlp. Some sites require Node.js or Deno. Merging streams and converting audio may download FFmpeg on first use. Only download content you have permission to save.
+If one download engine fails, the next one takes over. Videos are saved with sound in every quality. Missing tools are installed in the background. Only download content you have permission to save.
 
 The optional browser bridge listens on 127.0.0.1 port 19615. Other local applications can submit requests while it is enabled. See the [browser and video guide](docs/BROWSER-AND-VIDEO.md) for setup and troubleshooting.
 

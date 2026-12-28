@@ -1,0 +1,17 @@
+SwiftGrab
+=========
+
+1. Start SwiftGrab.exe once. Keep the "tools" folder beside it.
+   This first start also lets your browser open SwiftGrab later.
+   (The installer does this for you.)
+
+2. Add the browser extension. Chrome and Edge only allow you to do this step.
+   - Open chrome://extensions or edge://extensions
+   - Turn on "Developer mode"
+   - Choose "Load unpacked" and select the "BrowserExtension" folder
+
+3. Done. Point at a video and click the green button, click a download, or
+   click a magnet link. SwiftGrab opens by itself and starts the download.
+
+If you move this folder, start SwiftGrab.exe once from the new place.
+Windows 10 version 2004 or newer, 64-bit.

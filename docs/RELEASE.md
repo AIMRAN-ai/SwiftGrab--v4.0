@@ -15,6 +15,22 @@ The UI check uses a temporary profile. It constructs the URL, file, video, progr
 
 The tests include a loopback HTTP server, malformed range responses, cancellation and retry, saved history, real MonoTorrent metadata and local piece verification, magnet parsing, extension extraction, and simulated yt-dlp processes. They do not rely on external video sites or public peers.
 
+## Build the complete package
+
+```powershell
+.\build\Build-Complete-Package.ps1
+```
+
+This publishes the application, downloads yt-dlp, FFmpeg, Deno and aria2 with checksum verification, and adds the browser extension. It creates these files under `artifacts`:
+
+- `SwiftGrab-<version>-win-x64.zip`, a folder that runs without installation
+- `SwiftGrab-Extension-<version>.zip`
+- `installer\SwiftGrabSetup-<version>-win-x64.exe`, when Inno Setup 6.3 or newer is installed
+
+The installer needs no administrator rights. It runs `SwiftGrab.exe --register-browser`, and `--unregister-browser` on removal. The files are not code-signed, so Windows SmartScreen can warn about them.
+
+The **Windows build** workflow in GitHub Actions runs the same script, tests with the packaged tools, installs and removes the result, and offers the files as run artifacts. Only x64 is packaged, because the tools are x64.
+
 ## Publish the standalone EXE
 
 ```powershell
@@ -44,10 +60,10 @@ For an optional Inno Setup installer, install Inno Setup 6.3 or newer, then run 
 ## Runtime checks
 
 - Enter a direct HTTP URL, then pause, resume, cancel and retry. A completed HTTP file is promoted from a job-specific partial file only after all writes finish. A server without range support restarts at byte zero.
-- Use **Video** for a supported page. Test a combined stream, separate video and audio tracks, and an audio-only selection. The first extraction installs yt-dlp on demand. Merging, audio conversion and automatic selection can also install FFmpeg and FFprobe. Tools live under `%LOCALAPPDATA%\SwiftGrab\tools`. Use **Settings → Tools** to diagnose or reinstall them.
+- Use **Video** for a supported page. Test a combined stream, separate video and audio tracks, and an audio-only selection. Tools are used from `%LOCALAPPDATA%\SwiftGrab\tools` first, then from the `tools` folder beside `SwiftGrab.exe`. Missing tools are installed when SwiftGrab starts. Use **Settings → Tools** to diagnose or reinstall them.
 - Open a permitted local torrent, a torrent URL and a magnet with a known seeder. Check progress, pause, resume, completion and the output folder. The manager removes the torrent from the engine on completion and keeps the payload. It does not continue seeding.
 - Close and reopen SwiftGrab. Check pending, failed and interrupted jobs in `%LOCALAPPDATA%\SwiftGrab\download_history.json`. HTTP offsets are reused only when the partial length, entity validator and segment layout agree. Credentials entered in the URL dialog are kept in memory.
-- Check the packaged extension folder through the browser extension dialog. Browser installation and native-host registration require separate testing.
+- Check the packaged extension folder through the browser extension dialog. With SwiftGrab closed, click a video button, a file and a magnet link. SwiftGrab must open and start each one. The MSIX package cannot register the native messaging helper, so there the browser asks before it opens the `swiftgrab://` link.
 
 ## Build hygiene
 

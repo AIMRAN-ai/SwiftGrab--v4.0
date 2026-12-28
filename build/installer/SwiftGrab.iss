@@ -26,9 +26,10 @@ AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}/issues
 AppUpdatesURL={#MyAppURL}/releases
 AppCopyright={#MyAppCopyright}
-DefaultDirName={autopf}\{#MyAppName}
+DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 PrivilegesRequired=lowest
+AppMutex={#MyAppMutex}
 OutputDir=..\..\artifacts\installer
 OutputBaseFilename=SwiftGrabSetup-{#MyAppVersion}-{#Platform}
 #if Platform == "win-arm64"
@@ -58,14 +59,13 @@ VersionInfoCopyright={#MyAppCopyright}
 ; Desktop shortcut
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
-; Browser / protocol integration
-Name: "registerprotocol"; Description: "Register swiftgrab:// protocol handler (browser capture)"; GroupDescription: "Integration:"; Flags: checkedonce
+; Other programs may already handle these. Browser integration needs neither.
 Name: "registermagnet";   Description: "Register magnet: link handler (torrent)"; GroupDescription: "Integration:"; Flags: unchecked
 Name: "registertorrent";  Description: "Associate .torrent files with {#MyAppName}"; GroupDescription: "Integration:"; Flags: unchecked
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\..\BrowserExtension\*"; DestDir: "{app}\BrowserExtension"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\BrowserExtension\*"; DestDir: "{app}\BrowserExtension"; Excludes: "*.ps1,*.svg"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Comment: "{#MyAppDescription}"; IconFilename: "{app}\{#MyAppExeName}"
@@ -74,12 +74,6 @@ Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; Comment: "{#MyAppDescription}"; IconFilename: "{app}\{#MyAppExeName}"
 
 [Registry]
-; ── swiftgrab:// protocol handler ──
-Root: HKCU; Subkey: "Software\Classes\swiftgrab"; ValueType: string; ValueName: ""; ValueData: "SwiftGrab Download Protocol"; Tasks: registerprotocol; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\swiftgrab"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Tasks: registerprotocol
-Root: HKCU; Subkey: "Software\Classes\swiftgrab\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"; Tasks: registerprotocol
-Root: HKCU; Subkey: "Software\Classes\swiftgrab\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: registerprotocol
-
 ; ── magnet: protocol handler ──
 Root: HKCU; Subkey: "Software\Classes\magnet"; ValueType: string; ValueName: ""; ValueData: "Magnet Link"; Tasks: registermagnet; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\magnet"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Tasks: registermagnet
@@ -92,5 +86,16 @@ Root: HKCU; Subkey: "Software\Classes\SwiftGrab.TorrentFile"; ValueType: string;
 Root: HKCU; Subkey: "Software\Classes\SwiftGrab.TorrentFile\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"; Tasks: registertorrent
 Root: HKCU; Subkey: "Software\Classes\SwiftGrab.TorrentFile\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: registertorrent
 
+[InstallDelete]
+; Files of an older extension must not stay beside the new ones.
+Type: filesandordirs; Name: "{app}\BrowserExtension"
+
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent unchecked
+; Lets the extension start SwiftGrab, and registers swiftgrab:// links.
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--register-browser"; StatusMsg: "Connecting browsers..."; Flags: runhidden
+Filename: "{app}\START-HERE.txt"; Description: "Show how to add the browser extension"; Flags: postinstall shellexec skipifsilent skipifdoesntexist nowait
+Filename: "{app}\BrowserExtension"; Description: "Open the extension folder"; Flags: postinstall shellexec skipifsilent nowait unchecked
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--unregister-browser"; Flags: runhidden; RunOnceId: "UnregisterBrowser"

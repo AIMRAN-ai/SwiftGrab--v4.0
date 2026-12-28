@@ -65,6 +65,12 @@
     white-space: nowrap;
 }
 
+.swiftgrab-more {
+    margin: -8px -14px -8px 2px;
+    padding: 8px 12px;
+    border-left: 1px solid rgba(13, 13, 21, 0.3);
+}
+
 /* Download Panel */
 .swiftgrab-panel {
     position: fixed;
@@ -143,6 +149,8 @@
 }
 
 .swiftgrab-quality-list {
+    max-height: min(420px, 55vh);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 6px;

@@ -11,6 +11,7 @@
 
     // State
     let settings = {
+        autoIntercept: true,
         showVideoOverlay: true,
         defaultQuality: '1080p',
         showAudioOption: true
@@ -26,11 +27,28 @@
     }
 
     function init() {
+        document.addEventListener('click', captureMagnet, true);
+        // The page that holds a known player already shows a button for it.
+        if (window !== window.top && isVideoIframe({ src: location.href })) return;
         loadSettings();
         setupMessageListener();
         detectAndInjectOverlays();
         setupMutationObserver();
 
+    }
+
+    // Browsers hand magnet links to another program instead of downloading them.
+    async function captureMagnet(event) {
+        const link = event.target.closest?.('a[href^="magnet:"]');
+        if (!link || !settings.autoIntercept || !event.isTrusted || event.button !== 0) return;
+        event.preventDefault();
+        showToast('Opening SwiftGrab...');
+        const reply = await chrome.runtime.sendMessage({ action: 'downloadUrl', url: link.href }).catch(() => null);
+        if (reply?.success) showToast('Torrent added to SwiftGrab');
+        else {
+            showToast(reply?.error || 'SwiftGrab is not available', 'error');
+            location.href = link.href;
+        }
     }
 
     // Load settings from storage
@@ -59,6 +77,7 @@
                 case 'settingsChanged':
                     settings = { ...settings, ...message.settings };
                     if (settings.showVideoOverlay) {
+                        removeAllOverlays(); // The buttons name the chosen quality.
                         detectAndInjectOverlays();
                     } else {
                         removeAllOverlays();
@@ -102,6 +121,7 @@
     function snapshotVideo({element, ...video}) {
         return {
             ...video, pageUrl: location.href, url: location.href, title: document.title,
+            onlyVideo: document.querySelectorAll('video').length === 1,
             src: element?.currentSrc || element?.src || video.src
         };
     }
@@ -163,7 +183,7 @@
     function isVideoIframe(iframe) {
         const src = iframe.src || '';
         const videoPatterns = [
-            /youtube\.com\/embed/i,
+            /youtube(?:-nocookie)?\.com\/embed/i,
             /player\.vimeo\.com/i,
             /dailymotion\.com\/embed/i,
             /facebook\.com\/plugins\/video/i,
@@ -240,6 +260,7 @@
         if (container.querySelector(`.${BUTTON_CLASS}`)) return;
 
         // Create button with video-specific label
+        const quality = settings.defaultQuality;
         const button = document.createElement('div');
         button.className = BUTTON_CLASS;
         button.innerHTML = `
@@ -248,14 +269,17 @@
                 <polyline points="7 10 12 15 17 10"/>
                 <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            <span class="swiftgrab-text">⚡ Download Video</span>
+            <span class="swiftgrab-text">⚡ Download ${escapeHtml(quality === 'best' ? 'best quality' : quality)}</span>
+            <span class="swiftgrab-more" title="Choose quality">▾</span>
         `;
 
         // Add click handler
         button.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (e.isTrusted) showDownloadPanel(button, snapshotVideo(videoInfo));
+            if (!e.isTrusted) return;
+            if (e.target.closest('.swiftgrab-more')) showDownloadPanel(button, snapshotVideo(videoInfo));
+            else downloadWithQuality(snapshotVideo(videoInfo), quality, 'mp4', 'video');
         });
 
         container.appendChild(button);
@@ -326,6 +350,9 @@
         });
 
         document.body.appendChild(panel);
+        // Keep the whole list visible for videos near the bottom of the window.
+        const top = Math.min(buttonRect.bottom + 5, window.innerHeight - panel.offsetHeight - 5);
+        panel.style.top = `${Math.max(5, top)}px`;
     }
 
     // Generate quality options — includes 4K and 8K for high-resolution video support
@@ -333,10 +360,10 @@
         const options = [];
 
         // Video qualities — from highest to lowest, including 4K and 8K
-        const qualities = ['8K', '4K', '2K', '1080p', '720p', '480p', '360p'];
+        const qualities = ['best', '8K', '4K', '2K', '1080p', '720p', '480p', '360p', '240p', '144p'];
         qualities.forEach(q => {
             options.push({
-                label: q,
+                label: q === 'best' ? 'Best available' : q,
                 quality: q,
                 format: 'mp4',
                 type: 'video'
@@ -345,12 +372,8 @@
 
         // Audio option
         if (settings.showAudioOption) {
-            options.push({
-                label: '🎵 Audio Only',
-                quality: 'audio',
-                format: 'mp3',
-                type: 'audio'
-            });
+            for (const format of ['mp3', 'm4a'])
+                options.push({ label: '🎵 Audio only', quality: format, format, type: 'audio' });
         }
 
         return options;
@@ -359,6 +382,7 @@
     // Download with selected quality
     async function downloadWithQuality(videoInfo, quality, format, type) {
         try {
+            showToast('Opening SwiftGrab...', 'success', 60000);
             // Send to background script
             const reply = await chrome.runtime.sendMessage({
                 action: 'downloadVideo',
@@ -370,6 +394,7 @@
                     quality: quality,
                     format: format,
                     type: type,
+                    onlyVideo: videoInfo.onlyVideo,
                     iframeSrc: videoInfo.iframeSrc,
                     platform: videoInfo.platform
                 }
@@ -379,12 +404,12 @@
             showToast(`Starting ${quality} download...`);
         } catch (e) {
             console.error('SwiftGrab: Download failed:', e);
-            showToast('Failed to start download', 'error');
+            showToast(e.message || 'Failed to start download', 'error', 6000);
         }
     }
 
     // Show toast notification
-    function showToast(message, type = 'success') {
+    function showToast(message, type = 'success', duration = 3000) {
         // Remove existing toasts
         document.querySelectorAll('.swiftgrab-toast').forEach(t => t.remove());
 
@@ -392,7 +417,7 @@
         toast.className = `swiftgrab-toast ${type}`;
         toast.innerHTML = `
             <span class="toast-icon">${type === 'success' ? '⚡' : '⚠️'}</span>
-            <span class="toast-message">${message}</span>
+            <span class="toast-message">${escapeHtml(message)}</span>
         `;
 
         document.body.appendChild(toast);
@@ -406,7 +431,7 @@
         setTimeout(() => {
             toast.classList.remove('show');
             setTimeout(() => toast.remove(), 300);
-        }, 3000);
+        }, duration);
     }
 
     // Remove all overlays

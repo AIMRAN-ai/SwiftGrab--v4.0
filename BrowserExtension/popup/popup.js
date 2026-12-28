@@ -6,7 +6,7 @@ const BRIDGE_URL = 'http://127.0.0.1:19615';
 // Default settings
 const DEFAULT_SETTINGS = {
     autoIntercept: true,
-    minFileSize: 1,
+    minFileSize: 0,
     showVideoOverlay: true,
     defaultQuality: '1080p',
     showAudioOption: true,
@@ -264,7 +264,7 @@ function setConnected(connected) {
     } else {
         dot.classList.remove('active');
         dot.classList.add('error');
-        text.textContent = 'Disconnected';
+        text.textContent = 'Closed (opens when needed)';
     }
 }
 
@@ -275,7 +275,7 @@ async function detectVideos() {
         if (!tab) return;
         
         // Ask content script for detected videos
-        const response = await chrome.tabs.sendMessage(tab.id, { type: 'getVideos' }).catch(() => null);
+        const response = await chrome.tabs.sendMessage(tab.id, { type: 'getVideos' }, { frameId: 0 }).catch(() => null);
         
         if (response && response.videos && response.videos.length > 0) {
             detectedVideos = response.videos;
@@ -329,12 +329,10 @@ function showQualityModal(video) {
     elements.videoThumb.textContent = '▶';
     
     // Generate quality options
-    const qualities = video.formats || [
-        { label: '1080p', quality: '1080p', format: 'mp4', size: '~150 MB' },
-        { label: '720p', quality: '720p', format: 'mp4', size: '~80 MB' },
-        { label: '480p', quality: '480p', format: 'mp4', size: '~40 MB' },
-        { label: '360p', quality: '360p', format: 'mp4', size: '~20 MB' }
-    ];
+    // SwiftGrab takes the nearest size when a video does not have the chosen one.
+    const qualities = [
+        'best', '8K', '4K', '2K', '1080p', '720p', '480p', '360p', '240p', '144p'
+    ].map(quality => ({ label: quality === 'best' ? 'Best available' : quality, quality, format: 'mp4' }));
     
     elements.qualityOptions.innerHTML = '';
     
@@ -344,7 +342,7 @@ function showQualityModal(video) {
         option.innerHTML = `
             <div class="quality-info">
                 <span class="quality-label">${q.label}</span>
-                <span class="quality-detail">${q.format.toUpperCase()} • ${q.size || 'Unknown size'}</span>
+                <span class="quality-detail">${q.format.toUpperCase()} with sound</span>
             </div>
             <span class="quality-badge hd">${q.quality}</span>
         `;
@@ -380,26 +378,12 @@ async function downloadVideo(video, quality) {
     closeQualityModal();
 
     try {
-        const response = await sendToApp('video', {
-            url: [video.iframeSrc, video.src, video.url, video.pageUrl].find(value => /^https?:/i.test(value)),
-            pageUrl: video.pageUrl,
-            title: video.title,
-            quality: quality.quality,
-            format: quality.format,
-            hlsUrl: video.hlsUrl || '',
-            dashUrl: video.dashUrl || '',
-            directUrl: video.directUrl || ''
-        });
-
-        if (response && response.status === 'ok') {
-            showNotification('Download started!', 'success');
-        } else {
-            showNotification('Failed to start download', 'error');
-        }
-    } catch (e) {
-        console.error('Download failed:', e);
-        showNotification('SwiftGrab app not connected', 'error');
-    }
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        await request({
+            action: 'downloadVideo', tabId: tab?.id,
+            videoInfo: { pageUrl: tab?.url, title: tab?.title, ...video, quality: quality.quality }
+        }, 'Download started');
+    } catch (e) { showNotification(e.message, 'error'); }
 }
 
 // Load recent downloads
@@ -461,21 +445,9 @@ async function addUrl() {
     if (!url) return;
     
     try {
-        const response = await sendToApp('download', {
-            url: url,
-            autoStart: true
-        });
-
-        if (response && response.status === 'ok') {
-            showNotification('Download added!', 'success');
-            window.close();
-        } else {
-            showNotification('Failed to add download', 'error');
-        }
-    } catch (e) {
-        console.error('Add URL failed:', e);
-        showNotification('SwiftGrab app not connected', 'error');
-    }
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        await request({ action: 'downloadUrl', url: url.trim(), tabId: tab?.id }, 'Download added');
+    } catch (e) { showNotification(e.message, 'error'); }
 }
 
 // Download current page video
@@ -483,43 +455,33 @@ async function downloadCurrentVideo() {
     if (detectedVideos.length > 0) {
         showQualityModal(detectedVideos[0]);
     } else {
-        // Try to get video from current page
-        try {
-            const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-            if (tab) {
-                const response = await sendToApp('video', {
-                    pageUrl: tab.url,
-                    title: tab.title
-                });
-                
-                if (response && response.status === 'ok') {
-                    showNotification('Analyzing page...', 'success');
-                } else {
-                    showNotification('No video found on this page', 'error');
-                }
-            }
-        } catch (e) {
-            showNotification('Failed to detect video', 'error');
-        }
+        // SwiftGrab reads the page itself.
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (tab) showQualityModal({ pageUrl: tab.url, title: tab.title });
     }
 }
 
-// Open SwiftGrab app
+// Open SwiftGrab, starting it when it is closed
 async function openSwiftGrabApp() {
-    try {
-        await bridgeFetch('/api/open');
-    } catch (e) {
-        showNotification('SwiftGrab app not running', 'error');
-    }
+    showNotification('Opening SwiftGrab...');
+    const reply = await chrome.runtime.sendMessage({ type: 'openApp' }).catch(() => null);
+    if (reply?.status === 'ok') { showNotification('SwiftGrab is open', 'success'); updateStatus(); }
+    else showNotification('SwiftGrab could not be started. Open it once from the Start menu.', 'error');
 }
 
 // Open history in app
 async function openHistory() {
-    try {
-        await bridgeFetch('/api/history');
-    } catch (e) {
-        showNotification('SwiftGrab app not connected', 'error');
-    }
+    const reply = await chrome.runtime.sendMessage({ type: 'openHistory' }).catch(() => null);
+    if (reply?.status !== 'ok') showNotification('SwiftGrab could not be started', 'error');
+}
+
+// The background script starts SwiftGrab when needed and keeps working if this popup closes.
+async function request(message, done) {
+    showNotification('Opening SwiftGrab...');
+    const reply = await chrome.runtime.sendMessage(message);
+    if (!reply?.success) throw new Error(reply?.error || 'SwiftGrab is not available');
+    showNotification(done, 'success');
+    updateStatus();
 }
 
 // HTTP bridge communication
@@ -533,15 +495,19 @@ async function bridgeFetch(endpoint, body = null) {
     return response.json();
 }
 
-// Send a message to SwiftGrab app via HTTP bridge
-async function sendToApp(type, body) {
-    return bridgeFetch(`/api/${type}`, body);
-}
-
 // Show notification toast
 function showNotification(message, type = 'info') {
-    // Simple console log for now - could be enhanced with toast UI
-    console.log(`[SwiftGrab] ${type}: ${message}`);
+    let toast = document.getElementById('toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'toast';
+        toast.setAttribute('role', 'status');
+        document.body.appendChild(toast);
+    }
+    toast.className = `popup-toast ${type}`;
+    toast.textContent = message;
+    clearTimeout(showNotification.timer);
+    showNotification.timer = setTimeout(() => toast.remove(), type === 'info' ? 60000 : 5000);
 }
 
 // Utility: Escape HTML
